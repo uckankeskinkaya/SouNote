@@ -266,7 +266,64 @@ raw = """1NDnzxRuyb9rNNWfMUkX1ls4UugEHRm3t|PPT (Reading Strategies III- Pronoun 
 1lyTY1XdpPj8Hj5-C-Hsqabvzd0eticby|Self Study Handout Listening Track 1 (Hafta 10)|audio
 1GMWRE1fVks4BxNniKuWKBIzopC4SFUVC|Self Study Handout Listening Track 2 (Hafta 10)|audio
 1nv4MpJvlqSriZp7VhmGBbIPij4P8LfGu|L4 Fall Week 10 Program|pdf
-190rmtiS39JiDsXxbGAos2RPVc1mL1Rw8|L4 Fall Week 10 Objectives|pdf"""
+190rmtiS39JiDsXxbGAos2RPVc1mL1Rw8|L4 Fall Week 10 Objectives|pdf
+1Y9_LYDMjWisc6jNjpGDVopmDqt4mrrki|PPT SPEAKING (Challenges)|pptx
+1LWb9-TacIR-wF1LGO3eEF3TkMiZlfgS6|PPT SPEAKING (Challenges) (PDF)|pdf
+1VagjDd85RnRieNjyaX08WwcUdSKj6qGc|Follow Up Questions for Speaking Topics (Challenges)|pdf
+1CaLNbxPXw-nufF2awSDm-clyeWBCi_9e|HANDOUT (Vocabulary B1+ U6C)|pdf
+1p5HYavyUEx859uztyTrtEpPFnWo7beg4|HANDOUT (Reading) (Hafta 11 Pazartesi)|pdf
+1cwvkqICNJ7cf406rjvwLiNVuOfqQqASC|PPT (Reading Strategies VI - Making Inferences)|pptx
+1AXpaut2GYDZkK-jaubNZc5kqOXdo15Yk|PPT (Reading Strategies VI - Making Inferences) (PDF)|pdf
+1tXO0CmrhfiUtfPXoKqfwbVQ7z4HT0V0I|HANDOUT (Reading Strategies VI - Making Inferences)|pdf
+1sUDy_HkCX5zc3m58Ss4vdQ76bSIGr_UC|INTEGRATED HANDOUT (Living Abroad)|pdf
+1LThPpYqgdebQk09SV0IMl0KTDnw6dbuK|Living Abroad - Listening Track|audio
+19yDonNbCBOQfr8hgQSR45xfRcWR-YlWS|PPT SPEAKING (Revision Units 1-6)|pptx
+1MBAblut0qG0w7O3xOAX2pxuMW7B8pQqS|PPT SPEAKING (Revision Units 1-6) (PDF)|pdf
+1xL0WihJqQ-l8y2WT3gVd-b8sNhoJuz-h|ACTIVITY HANDOUT (Places)|pdf
+1gS0MZOx77w8r6AJMeCAGKrW4HrsrM4dp|HANDOUT 1 (Places and Home)|pdf
+1o9lBdUAh4suxgxdGhdlDFS3MFdDgvGph|HANDOUT 2 (Places and Home)|pdf
+1EWUq9te6AJpEGPQD0uOAcwmsoNfaVMrV|HANDOUT (Vocabulary B1+ U6D)|pdf
+1DslrrSs72FR9NjQh3rwRx5UO-NQfvxQb|HANDOUT (Vocabulary Review Units 1-6)|pdf
+16N0cPrvYfwOdYQyQpssvcJkhgAYiP4-P|HANDOUT (Reading) (Hafta 11 Çarşamba)|pdf
+1R4SCyO-fNgHoyG75v8H_QTVj2ziMZj1r|HANDOUT (Listening) (Hafta 11)|pdf
+13OUQlUDEQohhtx5_yC1ro3I7H71VP5kl|Listening Handout Track 1 (Hafta 11)|audio
+1MYvwOaHhECeNas6CDHgf8-U2HVFEebhk|Listening Handout Track 2 (Hafta 11)|audio
+1COxHahen5VsAnx9zyPADwLMLs0M2_Vuu|Listening Handout Track 3 (Hafta 11)|audio
+1lRWMnfXp9AkFwpv-B7kx7rKKIanIfBXl|INTEGRATED HANDOUT (Cyber Security)|pdf
+1Ay2rEgwJqipr4jZlfcHUi6mlRy0ptvOZ|Cyber Security (video)|video
+1QPmWmDaU4pq92iTgysPLuaZxxDrWpwZY|HANDOUT (Revision Test - Use of English)|pdf
+1Z-xaNWsnOZOVqGkH4_GLMFUpGdY4c21i|Self Study Handout (Hafta 11)|pdf
+1UqRw45Fx5mgpHeMf8z1b7B4MgvrGbRnu|Self Study Handout Answer Key (Hafta 11)|pdf
+1LXs3GyYJtS6gPrE7MqvENZiuQkk53Nmc|Self Study Handout Listening Track (Hafta 11)|audio
+1oxDN1MdqRQ2zgO5WRt9yub9NI5Ud_STy|Self Study - Units 1-6 Vocabulary Revision Test|pdf
+1zH1iFPKP-UyJqI3cbQZyBF_cVZKsibz_|Self Study - Reading Sentence Insertion and Inference|pdf
+1CG5MOucgBh9o6OrJz123Ti58qVJSrtYn|L4 Fall Week 11 Program|pdf
+1UFnoIdedRK7cNoPEGCjAGOX3V9IAe0Qr|L4 Fall Week 11 Objectives|pdf
+1qHhutpfr4R9hmTwJG_N45Cd9TkdI8rcG|L4 Fall Week 11 (tüm materyaller, tek PDF)|pdf
+16MwtmjsQKsxzkTIYaOPnmCD_NVJ0P1YV|PPT (Reported Speech)|pptx
+1RMvQnhPYKg7ylIo7ENWGKwq9llmSOWzg|PPT (Reported Speech) (PDF)|pdf
+1TKpcPALafy_WPuFiI8hb19fRIY4VgcOl|HANDOUT 1 (Reported Speech)|pdf
+1nESC-1t8T8y4vw6ZfCUA0yhRly0X_m1b|HANDOUT 2 (Grammar B1+ U7A)|pdf
+1yXV1l4-MfCfRjt87a7_EoCfy0j4ZdknT|ACTIVITY HANDOUT (Reported Speech)|pdf
+1-Haa15Y0ByGmJkgt9qE4gx9ytBpnQ1rd|HANDOUT (Vocabulary B1+ U7A)|pdf
+17IGliK0G3oRvB8JVhfORlqREU6QNbIGx|Reported Statements (extra exercises)|pdf
+1E48H2aICioGgjmB8Mz7kiMIwI5SMS0Ku|Reported Questions (extra exercises)|pdf
+1U1rXwbZ7ccYNuTDRlFyHaEkLM14VWfvk|PPT (Passives)|pptx
+1c9b7uZrYbQdvSc49VZP097VSdOPCgb8X|PPT (Passives) (PDF)|pdf
+14R9grFDcTlBtMZ_tPL4GG9iu-T6Yw5x2|HANDOUT 1 (Passives)|pdf
+1ypQSixylZnE5YxHGjo5W16kMmjTlObFl|HANDOUT 2 (Grammar B1+ U7B)|pdf
+1ECAFgx2v6ORkloj2k2rpwq92dkMKW5bP|HANDOUT (Vocabulary B1+ U7B)|pdf
+1HOdKWsTgROIfwcCE0zltd9JUEwrSw7VY|HANDOUT (Listening) (Hafta 12)|pdf
+1Gob7uSJ1W-7LeYqDB3yKMXMwfpD_31AU|Listening Track 1 - Montgomery Bus Boycott (Hafta 12)|audio
+1nnG3X6pLrh8OvJ_Uhu_DVdLHMocVrLKY|Listening Track 2 (Hafta 12)|audio
+19AF4vcRFLHiMcrLf9wV5Ryf3_zuSkjOT|HANDOUT (Rewrite Passives)|pdf
+151MxrYyI827UeaQzDI0qUdMwre4_OO1Q|HANDOUT (Reading - The Science of Luck)|pdf
+1c8codxenp04ybi8LwXEETuevpZRVyt_g|HANDOUT (Reading) (Hafta 12 Cuma)|pdf
+1ew6csUOiG_67vkShzRGLxEfdwoHo9DXk|Self Study Handout (Hafta 12)|pdf
+1XTnVwQ6Z4FH60MEgtdW0pl2gjU8dg9gd|Self Study Handout Answer Key (Hafta 12)|pdf
+1kRtNP4f-CpR58K1S2pY0794xFTNHU8rV|L4 Fall Week 12 Program|pdf
+1U9yiUHFUlqSoRfsNTfRFAeNsdbDPLcJb|L4 Fall Week 12 Objectives|pdf
+1XJtE9-vq-PSAa1pT0udOW2H3cQM1eQXN|L4 Fall Week 12 (tüm materyaller, tek PDF)|pdf"""
 for line in raw.splitlines():
     i,t,k = line.split("|"); F[t]=(i,k)
 used=set()
@@ -293,6 +350,8 @@ courses = [
    {"id":"causatives","name":"Causatives (have / get something done)","resources":R("PPT (Causatives)","PPT (Causatives) (PDF)","HANDOUT 1 (Causatives - Rewrite)","HANDOUT 2 (Grammar B1+ U5D)","ACTIVITY HANDOUT (Causatives)")},
    {"id":"so-such","name":"So / Such (that)","resources":R("PPT (So and Such)","PPT (So and Such) (PDF)","HANDOUT (So and Such)")},
    {"id":"used-to","name":"Be / Get Used to","resources":R("PPT (Be, Get Used to)","PPT (Be, Get Used to) (PDF)","HANDOUT (Be, Get Used to)","ACTIVITY HANDOUT (Be, Get Used to)")},
+   {"id":"reported-speech","name":"Reported Speech","resources":R("PPT (Reported Speech)","PPT (Reported Speech) (PDF)","HANDOUT 1 (Reported Speech)","HANDOUT 2 (Grammar B1+ U7A)","ACTIVITY HANDOUT (Reported Speech)","Reported Statements (extra exercises)","Reported Questions (extra exercises)")},
+   {"id":"passives","name":"Passives","resources":R("PPT (Passives)","PPT (Passives) (PDF)","HANDOUT 1 (Passives)","HANDOUT 2 (Grammar B1+ U7B)","HANDOUT (Rewrite Passives)")},
    {"id":"preferences","name":"Expressing Preferences (prefer, would rather)","resources":R("PPT (Expressing Preferences)","PPT (Expressing Preferences) (PDF)","ACTIVITY HANDOUT (Expressing Preferences)","WORKSHEET (Prefer, Would Prefer, Would Rather)")},
  ]},
  {"id":"vocabulary","name":"Vocabulary","emoji":"🔤","color":"#8E63CE","topics":[
@@ -301,16 +360,17 @@ courses = [
    {"id":"vocab-u3","name":"Unit 3 (3A–3D)","resources":R("HANDOUT (Vocabulary B1+ U3A)","HANDOUT (Vocabulary How To B1+ 3C)","HANDOUT (Vocabulary and Grammar B1+ U3D)")},
    {"id":"vocab-u4","name":"Unit 4 (4A–4D)","resources":R("HANDOUT (Vocabulary B1+ U4A)","HANDOUT (Vocabulary B1+ U4B)","HANDOUT (Vocabulary How To B1+ U4C)","HANDOUT (Vocabulary B1+ U4D)")},
    {"id":"vocab-u5","name":"Unit 5 (5A–5C)","resources":R("HANDOUT (Vocabulary B1+ U5A U5B)","HANDOUT (Vocabulary How To B1+ U5C)","HANDOUT (Vocabulary Review Units 1-5)")},
-   {"id":"vocab-u6","name":"Unit 6 (6A–6B)","resources":R("HANDOUT (Vocabulary and Grammar B1+ U6A)","HANDOUT (Vocabulary and Grammar B1+ U6B)")},
+   {"id":"vocab-u6","name":"Unit 6 (6A–6D)","resources":R("HANDOUT (Vocabulary and Grammar B1+ U6A)","HANDOUT (Vocabulary and Grammar B1+ U6B)","HANDOUT (Vocabulary B1+ U6C)","HANDOUT (Vocabulary B1+ U6D)","HANDOUT 1 (Places and Home)","HANDOUT 2 (Places and Home)","ACTIVITY HANDOUT (Places)","HANDOUT (Vocabulary Review Units 1-6)")},
+   {"id":"vocab-u7","name":"Unit 7 (7A–7B)","resources":R("HANDOUT (Vocabulary B1+ U7A)","HANDOUT (Vocabulary B1+ U7B)")},
    {"id":"vocab-general","name":"Kelime öğrenme","resources":R("HANDOUT (Vocabulary)","PPT (Vocabulary - So What Do You Study)","PPT (Vocabulary - So What Do You Study) (PDF)","Knowing a word","Knowing a word (PDF)")},
  ]},
  {"id":"reading","name":"Reading","emoji":"📖","color":"#3FA36B","topics":[
-   {"id":"reading-strategies","name":"Reading Strategies (I–V)","resources":R("PPT (Reading Strategies I - Introduction)","PPT (Reading Strategies I - Introduction) (PDF)","PPT (Reading Strategies II - Topic, Main Ideas, Supporting Details)","PPT (Reading Strategies II - Topic, Main Ideas, Supporting Details) (PDF)","PPT (Reading Strategies III- Pronoun Reference)","PPT (Reading Strategies III- Pronoun Reference) (PDF)","PPT Reading Strategies IV (Inferring Unknown Words)","PPT Reading Strategies IV (Inferring Unknown Words) (PDF)","HANDOUT (Inferring Unknown Words)","PPT (Reading Strategies V - Sentence Insertion)","PPT (Reading Strategies V - Sentence Insertion) (PDF)","HANDOUT (Sentence Insertion)")},
-   {"id":"reading-practice","name":"Reading alıştırmaları","resources":R("HANDOUT (Reading)","HANDOUT (Reading) 2","Reading practice","HANDOUT (Reading - Making a Movie)","GREAT HIP HOP HOAX (Reading)","HANDOUT (Reading - Agatha Christie)","HANDOUT (Reading - Ephemeral Art)")},
+   {"id":"reading-strategies","name":"Reading Strategies (I–VI)","resources":R("PPT (Reading Strategies I - Introduction)","PPT (Reading Strategies I - Introduction) (PDF)","PPT (Reading Strategies II - Topic, Main Ideas, Supporting Details)","PPT (Reading Strategies II - Topic, Main Ideas, Supporting Details) (PDF)","PPT (Reading Strategies III- Pronoun Reference)","PPT (Reading Strategies III- Pronoun Reference) (PDF)","PPT Reading Strategies IV (Inferring Unknown Words)","PPT Reading Strategies IV (Inferring Unknown Words) (PDF)","HANDOUT (Inferring Unknown Words)","PPT (Reading Strategies V - Sentence Insertion)","PPT (Reading Strategies V - Sentence Insertion) (PDF)","HANDOUT (Sentence Insertion)","PPT (Reading Strategies VI - Making Inferences)","PPT (Reading Strategies VI - Making Inferences) (PDF)","HANDOUT (Reading Strategies VI - Making Inferences)","Self Study - Reading Sentence Insertion and Inference")},
+   {"id":"reading-practice","name":"Reading alıştırmaları","resources":R("HANDOUT (Reading)","HANDOUT (Reading) 2","Reading practice","HANDOUT (Reading - Making a Movie)","GREAT HIP HOP HOAX (Reading)","HANDOUT (Reading - Agatha Christie)","HANDOUT (Reading - Ephemeral Art)","HANDOUT (Reading) (Hafta 11 Pazartesi)","HANDOUT (Reading) (Hafta 11 Çarşamba)","HANDOUT (Reading - The Science of Luck)","HANDOUT (Reading) (Hafta 12 Cuma)")},
  ]},
  {"id":"listening","name":"Listening","emoji":"🎧","color":"#3AA6B9","topics":[
    {"id":"listening-strategies","name":"Listening Strategies (I–IV)","resources":R("PPT (Listening Strategies I - Introduction)","PPT (Listening Strategies I - Introduction) (PDF)","PPT (Listening Strategies II)","HANDOUT (Listening Strategies II)","Listening 1 - Sounds for a Tiny Dragon","Listening 2 - Spoilers in the Group Chat","PPT (Listening Strategies III)","PPT (Listening Strategies III) (PDF)","Listening Strategies III - Track 1","Listening Strategies III - Track 2","Listening Strategies III - Track 3","Self Study Handout Listening Track (Hafta 7)","PPT (Listening Strategies IV - Note Taking)","PPT (Listening Strategies IV - Note Taking) (PDF)","HANDOUT (Listening Note Taking)","Listening Note Taking - Track 1 (Third Culture Kids)","Listening Note Taking - Track 2 (Video Games)")},
-   {"id":"listening-lectures","name":"Lecture dinleme ve not alma","resources":R("HANDOUT LISTENING & SPEAKING (Online Advertisement)","Online Advertisement - Listening (Lecture)","LISTENING HANDOUT (Vaccines - Note-taking)","Vaccines - Listening (Lecture)","Self Study Handout Listening Track (Hafta 9)","HANDOUT (Listening - Working Nights)","Self Study Handout Listening Track 1 (Hafta 10)","Self Study Handout Listening Track 2 (Hafta 10)")},
+   {"id":"listening-lectures","name":"Lecture dinleme ve not alma","resources":R("HANDOUT LISTENING & SPEAKING (Online Advertisement)","Online Advertisement - Listening (Lecture)","LISTENING HANDOUT (Vaccines - Note-taking)","Vaccines - Listening (Lecture)","Self Study Handout Listening Track (Hafta 9)","HANDOUT (Listening - Working Nights)","Self Study Handout Listening Track 1 (Hafta 10)","Self Study Handout Listening Track 2 (Hafta 10)","HANDOUT (Listening) (Hafta 11)","Listening Handout Track 1 (Hafta 11)","Listening Handout Track 2 (Hafta 11)","Listening Handout Track 3 (Hafta 11)","Self Study Handout Listening Track (Hafta 11)","HANDOUT (Listening) (Hafta 12)","Listening Track 1 - Montgomery Bus Boycott (Hafta 12)","Listening Track 2 (Hafta 12)")},
  ]},
  {"id":"writing","name":"Writing","emoji":"✍️","color":"#E0893A","topics":[
    {"id":"essay-structure","name":"Opinion Essay: giriş, gelişme, sonuç","resources":R("WRITING HANDOUT (Introductory Paragraph)","WRITING HANDOUT (Body Paragraphs)","WRITING HANDOUT (Concluding Paragraph)","WRITING HANDOUT (Points to Notice)","PPT (Opinion Essay)","PPT (Opinion Essay) (PDF)")},
@@ -319,7 +379,7 @@ courses = [
    {"id":"linkers","name":"Linkers (bağlaçlar)","resources":R("WRITING HANDOUT (Opinion Essay Linkers)")},
  ]},
  {"id":"speaking","name":"Speaking","emoji":"🗣️","color":"#D65B7F","topics":[
-   {"id":"speaking-topics","name":"Speaking konuları","resources":R("PPT SPEAKING (Talking about Yourself)","PPT SPEAKING (Talking about Yourself) (PDF)","PPT SPEAKING (Habits)","PPT SPEAKING (Habits) (PDF)","PPT SPEAKING (Pet Hates)","PPT SPEAKING (Pet Hates) (PDF)","PPT SPEAKING (Learning)","PPT SPEAKING (Learning) (PDF)","PPT SPEAKING (Work Life)","PPT SPEAKING (Work Life) (PDF)","PPT SPEAKING (The Mic is Yours)","PPT SPEAKING (The Mic is Yours) (PDF)","PPT SPEAKING (Expressing Preferences)","PPT SPEAKING (Expressing Preferences) (PDF)","ACTIVITY HANDOUT (Role Play Job Interview)","PPT SPEAKING (A Truth A Lie)","PPT SPEAKING (A Truth A Lie) (PDF)","Follow up Questions","PPT SPEAKING (Film Making)","PPT SPEAKING (Film Making) (PDF)","PPT SPEAKING (Consumption Habits)","PPT SPEAKING (Consumption Habits) (PDF)","SPEAKING - Follow-up questions","PPT SPEAKING (Agatha Christie)","PPT SPEAKING (Agatha Christie) (PDF)","PPT LISTENING & SPEAKING (Online Advertisement)","PPT LISTENING & SPEAKING (Online Advertisement) (PDF)","PPT SPEAKING (Places)","PPT SPEAKING (Places) (PDF)","PPT SPEAKING (Environmental Awareness)","PPT SPEAKING (Environmental Awareness) (PDF)","PPT SPEAKING (Communication)","PPT SPEAKING (Communication) (PDF)","Follow Up Questions for Speaking Topics (Communication)")},
+   {"id":"speaking-topics","name":"Speaking konuları","resources":R("PPT SPEAKING (Talking about Yourself)","PPT SPEAKING (Talking about Yourself) (PDF)","PPT SPEAKING (Habits)","PPT SPEAKING (Habits) (PDF)","PPT SPEAKING (Pet Hates)","PPT SPEAKING (Pet Hates) (PDF)","PPT SPEAKING (Learning)","PPT SPEAKING (Learning) (PDF)","PPT SPEAKING (Work Life)","PPT SPEAKING (Work Life) (PDF)","PPT SPEAKING (The Mic is Yours)","PPT SPEAKING (The Mic is Yours) (PDF)","PPT SPEAKING (Expressing Preferences)","PPT SPEAKING (Expressing Preferences) (PDF)","ACTIVITY HANDOUT (Role Play Job Interview)","PPT SPEAKING (A Truth A Lie)","PPT SPEAKING (A Truth A Lie) (PDF)","Follow up Questions","PPT SPEAKING (Film Making)","PPT SPEAKING (Film Making) (PDF)","PPT SPEAKING (Consumption Habits)","PPT SPEAKING (Consumption Habits) (PDF)","SPEAKING - Follow-up questions","PPT SPEAKING (Agatha Christie)","PPT SPEAKING (Agatha Christie) (PDF)","PPT LISTENING & SPEAKING (Online Advertisement)","PPT LISTENING & SPEAKING (Online Advertisement) (PDF)","PPT SPEAKING (Places)","PPT SPEAKING (Places) (PDF)","PPT SPEAKING (Environmental Awareness)","PPT SPEAKING (Environmental Awareness) (PDF)","PPT SPEAKING (Communication)","PPT SPEAKING (Communication) (PDF)","Follow Up Questions for Speaking Topics (Communication)","PPT SPEAKING (Challenges)","PPT SPEAKING (Challenges) (PDF)","Follow Up Questions for Speaking Topics (Challenges)","PPT SPEAKING (Revision Units 1-6)","PPT SPEAKING (Revision Units 1-6) (PDF)")},
    {"id":"speaking-tips","name":"Konuşmayı geliştirme","resources":R("TELL ME MORE (Perfect speaking)","PPT (Using AI to Learn English)","PPT (Using AI to Learn English) (PDF)")},
    {"id":"presentation","name":"Sunum (Presentation Skills I–IV) ve grup projesi","resources":R("PPT (Group Project: Our Class Our Story)","PPT (Group Project: Our Class Our Story) (PDF)","PPT (Presentation Skills I)","PPT (Presentation Skills I) (PDF)","PPT (Presentation Skills II - Organizing Content, Presentation Tools)","PPT (Presentation Skills II - Organizing Content, Presentation Tools) (PDF)","Citing Sources in a Presentation (Instruction)","Citing Sources in a Presentation (Instruction) (PDF)","Citing Sources in a Presentation (Practice)","Citing Sources Listening","PPT (Presentation Skills IV - Final Review)","PPT (Presentation Skills IV - Final Review) (PDF)","Presentation Rating Scale","PPT (Effective Presenters and Listeners)","PPT (Effective Presenters and Listeners) (PDF)")},
  ]},
@@ -335,13 +395,15 @@ courses = [
    {"id":"unit-christie","name":"Agatha Christie (Unit 5D)","resources":R("Agatha Christie's Mysterious Disappearance (video)")},
    {"id":"unit-environment","name":"Environment (Unit 6)","resources":R("INTEGRATED HANDOUT (Climate Summit and Environmental Issues)","HANDOUT (Listening and Writing - Sustainable Fashion)","Sustainable Fashion - Listening Track","ACTIVITY HANDOUT (Role Play - Environment)","Role Cards (Environment)")},
    {"id":"unit-dark-tourism","name":"Dark Tourism / Travel (Unit 6A)","resources":R("INTEGRATED HANDOUT (Dark Tourism)")},
+   {"id":"unit-home-away","name":"Home & Away / Living Abroad (Unit 6)","resources":R("INTEGRATED HANDOUT (Living Abroad)","Living Abroad - Listening Track")},
+   {"id":"unit-cyber","name":"Cyber Security","resources":R("INTEGRATED HANDOUT (Cyber Security)","Cyber Security (video)")},
    {"id":"unit-proverbs","name":"Proverbs (atasözleri)","resources":R("ACTIVITY HANDOUT (Proverbs)","Proverbs List")},
    {"id":"unit-video","name":"Video etkinlikleri","resources":R("ACTIVITY HANDOUT (Video)","Video (Activity)","Activity handout video")},
  ]},
  {"id":"exam-prep","name":"Sınav hazırlık","emoji":"🎯","color":"#C62828","topics":[
    {"id":"quiz1-l4","name":"L4 Quiz 1 hazırlık","resources":R("L4 Quiz 1 özet kağıdı","L4 Quiz 1 Grammar çalışma kağıdı","L4 Quiz 1 Grammar çalışma kağıdı (PDF)","L4 Quiz 1 deneme testi")},
-   {"id":"revision","name":"Genel tekrar (B1)","resources":R("REVISION HANDOUT (B1)","Self Study Handout Answer Key","Self Study Handout (Hafta 7)","Self Study Handout Answer Key (Hafta 7)","REVISION HANDOUT FOR PROGRESS TEST","Self Study Handout (Hafta 8)","Self Study Handout Answer Key (Hafta 8)","Self Study Handout Listening Track (Hafta 8)","HANDOUT (Rewrite - Unit 5 Review)","Self Study Handout Answer Key (Hafta 9)")},
-   {"id":"program","name":"Haftalık program ve ders saatleri","resources":R("PPT (Haftalık Ders Programı ve İçeriği)","PPT (Haftalık Ders Programı ve İçeriği) (PDF)","L4 Fall Week 6 Program","L4 Fall Week 9 Program","L4 Fall Week 10 Program","L4 Fall Week 10 Objectives")},
+   {"id":"revision","name":"Genel tekrar (B1)","resources":R("REVISION HANDOUT (B1)","Self Study Handout Answer Key","Self Study Handout (Hafta 7)","Self Study Handout Answer Key (Hafta 7)","REVISION HANDOUT FOR PROGRESS TEST","Self Study Handout (Hafta 8)","Self Study Handout Answer Key (Hafta 8)","Self Study Handout Listening Track (Hafta 8)","HANDOUT (Rewrite - Unit 5 Review)","Self Study Handout Answer Key (Hafta 9)","HANDOUT (Revision Test - Use of English)","Self Study - Units 1-6 Vocabulary Revision Test","Self Study Handout (Hafta 11)","Self Study Handout Answer Key (Hafta 11)","Self Study Handout (Hafta 12)","Self Study Handout Answer Key (Hafta 12)","L4 Fall Week 11 (tüm materyaller, tek PDF)","L4 Fall Week 12 (tüm materyaller, tek PDF)")},
+   {"id":"program","name":"Haftalık program ve ders saatleri","resources":R("PPT (Haftalık Ders Programı ve İçeriği)","PPT (Haftalık Ders Programı ve İçeriği) (PDF)","L4 Fall Week 6 Program","L4 Fall Week 9 Program","L4 Fall Week 10 Program","L4 Fall Week 10 Objectives","L4 Fall Week 11 Program","L4 Fall Week 11 Objectives","L4 Fall Week 12 Program","L4 Fall Week 12 Objectives")},
  ]},
 ]
 # ---- Haftalık program (Harmanlanmış Eğitim, L4 Fall). gün: 1=Pzt … 5=Cuma, 6=bu hafta (günü belli değil), 0=kendi çalışman (self-study) ----
@@ -435,6 +497,28 @@ WEEKS = {
      (6,"!Writing Exam I geri bildirimi|link"),
      (0,"L4 Fall Week 10 Program"),(0,"L4 Fall Week 10 Objectives"),(0,"!Workbook s. 38-41|pdf"),(0,"!Self Study Handout (Hafta 10)|pdf"),
      (0,"Self Study Handout Listening Track 1 (Hafta 10)"),(0,"Self Study Handout Listening Track 2 (Hafta 10)")],
+ # Hafta 11 (L4 FALL WEEK 11 PROGRAM.pdf, 30 Kasım-4 Aralık; hocanın klasörü gün gün): Pzt 6C, Salı Home & Away, Çarş. 6D + tekrar,
+ # Perş. listening + Cyber Security + sunumlar, Cuma Unit 6 Review + sunumlar (Grup 2).
+ 11: [(1,"PPT SPEAKING (Challenges) (PDF)"),(1,"Follow Up Questions for Speaking Topics (Challenges)"),(1,"HANDOUT (Vocabulary B1+ U6C)"),(1,"HANDOUT (Reading) (Hafta 11 Pazartesi)"),
+     (2,"PPT (Reading Strategies VI - Making Inferences) (PDF)"),(2,"HANDOUT (Reading Strategies VI - Making Inferences)"),(2,"INTEGRATED HANDOUT (Living Abroad)"),
+     (2,"Living Abroad - Listening Track"),(2,"PPT SPEAKING (Revision Units 1-6) (PDF)"),(2,"ACTIVITY HANDOUT (Places)"),(2,"HANDOUT 1 (Places and Home)"),(2,"HANDOUT 2 (Places and Home)"),
+     (3,"HANDOUT (Vocabulary B1+ U6D)"),(3,"HANDOUT (Vocabulary Review Units 1-6)"),(3,"HANDOUT (Reading) (Hafta 11 Çarşamba)"),
+     (4,"HANDOUT (Listening) (Hafta 11)"),(4,"Listening Handout Track 1 (Hafta 11)"),(4,"Listening Handout Track 2 (Hafta 11)"),(4,"Listening Handout Track 3 (Hafta 11)"),
+     (4,"INTEGRATED HANDOUT (Cyber Security)"),(4,"Cyber Security (video)"),(4,"HANDOUT (Revision Test - Use of English)"),(4,"!Presentations (Group II)|link"),
+     (5,"!Speakout B1+ Unit 6 Review, s. 78|pdf"),(5,"!Presentations (Group II)|link"),
+     (0,"L4 Fall Week 11 Program"),(0,"L4 Fall Week 11 Objectives"),(0,"L4 Fall Week 11 (tüm materyaller, tek PDF)"),(0,"!Workbook s. 42-45|pdf"),
+     (0,"Self Study Handout (Hafta 11)"),(0,"Self Study Handout Listening Track (Hafta 11)"),(0,"Self Study Handout Answer Key (Hafta 11)"),
+     (0,"Self Study - Units 1-6 Vocabulary Revision Test"),(0,"Self Study - Reading Sentence Insertion and Inference")],
+ # Hafta 12 (L4 FALL WEEK 12 PROGRAM.pdf, 7-11 Aralık): Pzt 7A Reported Speech, Salı Proficiency + Writing Mock Exam 1, Çarş. 7B Passives,
+ # Perş. listening + rewrite + reading + sunumlar, Cuma reading + sunumlar (Grup 3).
+ 12: [(1,"PPT (Reported Speech) (PDF)"),(1,"HANDOUT 1 (Reported Speech)"),(1,"HANDOUT 2 (Grammar B1+ U7A)"),(1,"ACTIVITY HANDOUT (Reported Speech)"),(1,"HANDOUT (Vocabulary B1+ U7A)"),
+     (2,"!Proficiency Mock Exam 1|link"),(2,"!Writing Mock Exam 1|link"),(2,"!Geri bildirim dersi|link"),
+     (3,"PPT (Passives) (PDF)"),(3,"HANDOUT 1 (Passives)"),(3,"HANDOUT 2 (Grammar B1+ U7B)"),(3,"HANDOUT (Vocabulary B1+ U7B)"),
+     (4,"HANDOUT (Listening) (Hafta 12)"),(4,"Listening Track 1 - Montgomery Bus Boycott (Hafta 12)"),(4,"Listening Track 2 (Hafta 12)"),(4,"HANDOUT (Rewrite Passives)"),
+     (4,"HANDOUT (Reading - The Science of Luck)"),(4,"!Presentations (Group III)|link"),
+     (5,"HANDOUT (Reading) (Hafta 12 Cuma)"),(5,"!Presentations (Group III)|link"),
+     (0,"L4 Fall Week 12 Program"),(0,"L4 Fall Week 12 Objectives"),(0,"L4 Fall Week 12 (tüm materyaller, tek PDF)"),(0,"!Workbook s. 46-49|pdf"),
+     (0,"Self Study Handout (Hafta 12)"),(0,"Self Study Handout Answer Key (Hafta 12)"),(0,"Reported Statements (extra exercises)"),(0,"Reported Questions (extra exercises)")],
 }
 byTitle={}
 for c in courses:
@@ -494,7 +578,7 @@ exams=[
 ]
 # Sadece L4: diğer kurların sınavları çıkarılır, kur bilgisi tutulmaz.
 exams=[{k:v for k,v in e.items() if k!="levels"} for e in exams if "L4" in e["levels"]]
-cat={"updated":"2026-11-24","termStart":"2026-09-21","note":"SouNote ortak ders kataloğu (Ankara Üniversitesi YDYO 2026-2027 Güz, L4). Uygulama bu dosyayı Drive'daki SouNote-katalog.json dosyasından okur; değişiklik herkesin uygulamasında görünür.",
+cat={"updated":"2026-12-08","termStart":"2026-09-21","note":"SouNote ortak ders kataloğu (Ankara Üniversitesi YDYO 2026-2027 Güz, L4). Uygulama bu dosyayı Drive'daki SouNote-katalog.json dosyasından okur; değişiklik herkesin uygulamasında görünür.",
      "courses":courses,"exams":exams,"weekItems":weekItems}
 json.dump(cat, open('app/src/main/assets/catalog.json','w'), ensure_ascii=False, indent=1)
 print(len(F), "dosya,", sum(len(t['resources']) for c in courses for t in c['topics']), "kaynak,", len(exams), "sınav/ödev")

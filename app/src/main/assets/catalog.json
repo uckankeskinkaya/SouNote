@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-24",
+ "updated": "2026-12-08",
  "termStart": "2026-09-21",
  "note": "SouNote ortak ders kataloğu (Ankara Üniversitesi YDYO 2026-2027 Güz, L4). Uygulama bu dosyayı Drive'daki SouNote-katalog.json dosyasından okur; değişiklik herkesin uygulamasında görünür.",
  "courses": [
@@ -625,6 +625,108 @@
      ]
     },
     {
+     "id": "reported-speech",
+     "name": "Reported Speech",
+     "resources": [
+      {
+       "title": "PPT (Reported Speech)",
+       "url": "https://drive.google.com/file/d/16MwtmjsQKsxzkTIYaOPnmCD_NVJ0P1YV/view",
+       "kind": "pptx"
+      },
+      {
+       "title": "PPT (Reported Speech) (PDF)",
+       "url": "https://drive.google.com/file/d/1RMvQnhPYKg7ylIo7ENWGKwq9llmSOWzg/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 1,
+       "order": 0
+      },
+      {
+       "title": "HANDOUT 1 (Reported Speech)",
+       "url": "https://drive.google.com/file/d/1TKpcPALafy_WPuFiI8hb19fRIY4VgcOl/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 1,
+       "order": 1
+      },
+      {
+       "title": "HANDOUT 2 (Grammar B1+ U7A)",
+       "url": "https://drive.google.com/file/d/1nESC-1t8T8y4vw6ZfCUA0yhRly0X_m1b/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 1,
+       "order": 2
+      },
+      {
+       "title": "ACTIVITY HANDOUT (Reported Speech)",
+       "url": "https://drive.google.com/file/d/1yXV1l4-MfCfRjt87a7_EoCfy0j4ZdknT/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 1,
+       "order": 3
+      },
+      {
+       "title": "Reported Statements (extra exercises)",
+       "url": "https://drive.google.com/file/d/17IGliK0G3oRvB8JVhfORlqREU6QNbIGx/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 0,
+       "order": 26
+      },
+      {
+       "title": "Reported Questions (extra exercises)",
+       "url": "https://drive.google.com/file/d/1E48H2aICioGgjmB8Mz7kiMIwI5SMS0Ku/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 0,
+       "order": 27
+      }
+     ]
+    },
+    {
+     "id": "passives",
+     "name": "Passives",
+     "resources": [
+      {
+       "title": "PPT (Passives)",
+       "url": "https://drive.google.com/file/d/1U1rXwbZ7ccYNuTDRlFyHaEkLM14VWfvk/view",
+       "kind": "pptx"
+      },
+      {
+       "title": "PPT (Passives) (PDF)",
+       "url": "https://drive.google.com/file/d/1c9b7uZrYbQdvSc49VZP097VSdOPCgb8X/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 3,
+       "order": 8
+      },
+      {
+       "title": "HANDOUT 1 (Passives)",
+       "url": "https://drive.google.com/file/d/14R9grFDcTlBtMZ_tPL4GG9iu-T6Yw5x2/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 3,
+       "order": 9
+      },
+      {
+       "title": "HANDOUT 2 (Grammar B1+ U7B)",
+       "url": "https://drive.google.com/file/d/1ypQSixylZnE5YxHGjo5W16kMmjTlObFl/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 3,
+       "order": 10
+      },
+      {
+       "title": "HANDOUT (Rewrite Passives)",
+       "url": "https://drive.google.com/file/d/19AF4vcRFLHiMcrLf9wV5Ryf3_zuSkjOT/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 4,
+       "order": 15
+      }
+     ]
+    },
+    {
      "id": "preferences",
      "name": "Expressing Preferences (prefer, would rather)",
      "resources": [
@@ -819,7 +921,7 @@
     },
     {
      "id": "vocab-u6",
-     "name": "Unit 6 (6A–6B)",
+     "name": "Unit 6 (6A–6D)",
      "resources": [
       {
        "title": "HANDOUT (Vocabulary and Grammar B1+ U6A)",
@@ -836,6 +938,76 @@
        "week": 10,
        "day": 3,
        "order": 18
+      },
+      {
+       "title": "HANDOUT (Vocabulary B1+ U6C)",
+       "url": "https://drive.google.com/file/d/1CaLNbxPXw-nufF2awSDm-clyeWBCi_9e/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 1,
+       "order": 2
+      },
+      {
+       "title": "HANDOUT (Vocabulary B1+ U6D)",
+       "url": "https://drive.google.com/file/d/1EWUq9te6AJpEGPQD0uOAcwmsoNfaVMrV/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 3,
+       "order": 12
+      },
+      {
+       "title": "HANDOUT 1 (Places and Home)",
+       "url": "https://drive.google.com/file/d/1gS0MZOx77w8r6AJMeCAGKrW4HrsrM4dp/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 2,
+       "order": 10
+      },
+      {
+       "title": "HANDOUT 2 (Places and Home)",
+       "url": "https://drive.google.com/file/d/1o9lBdUAh4suxgxdGhdlDFS3MFdDgvGph/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 2,
+       "order": 11
+      },
+      {
+       "title": "ACTIVITY HANDOUT (Places)",
+       "url": "https://drive.google.com/file/d/1xL0WihJqQ-l8y2WT3gVd-b8sNhoJuz-h/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 2,
+       "order": 9
+      },
+      {
+       "title": "HANDOUT (Vocabulary Review Units 1-6)",
+       "url": "https://drive.google.com/file/d/1DslrrSs72FR9NjQh3rwRx5UO-NQfvxQb/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 3,
+       "order": 13
+      }
+     ]
+    },
+    {
+     "id": "vocab-u7",
+     "name": "Unit 7 (7A–7B)",
+     "resources": [
+      {
+       "title": "HANDOUT (Vocabulary B1+ U7A)",
+       "url": "https://drive.google.com/file/d/1-Haa15Y0ByGmJkgt9qE4gx9ytBpnQ1rd/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 1,
+       "order": 4
+      },
+      {
+       "title": "HANDOUT (Vocabulary B1+ U7B)",
+       "url": "https://drive.google.com/file/d/1ECAFgx2v6ORkloj2k2rpwq92dkMKW5bP/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 3,
+       "order": 11
       }
      ]
     },
@@ -895,7 +1067,7 @@
    "topics": [
     {
      "id": "reading-strategies",
-     "name": "Reading Strategies (I–V)",
+     "name": "Reading Strategies (I–VI)",
      "resources": [
       {
        "title": "PPT (Reading Strategies I - Introduction)",
@@ -986,6 +1158,35 @@
        "week": 10,
        "day": 4,
        "order": 20
+      },
+      {
+       "title": "PPT (Reading Strategies VI - Making Inferences)",
+       "url": "https://drive.google.com/file/d/1cwvkqICNJ7cf406rjvwLiNVuOfqQqASC/view",
+       "kind": "pptx"
+      },
+      {
+       "title": "PPT (Reading Strategies VI - Making Inferences) (PDF)",
+       "url": "https://drive.google.com/file/d/1AXpaut2GYDZkK-jaubNZc5kqOXdo15Yk/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 2,
+       "order": 4
+      },
+      {
+       "title": "HANDOUT (Reading Strategies VI - Making Inferences)",
+       "url": "https://drive.google.com/file/d/1tXO0CmrhfiUtfPXoKqfwbVQ7z4HT0V0I/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 2,
+       "order": 5
+      },
+      {
+       "title": "Self Study - Reading Sentence Insertion and Inference",
+       "url": "https://drive.google.com/file/d/1zH1iFPKP-UyJqI3cbQZyBF_cVZKsibz_/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 0,
+       "order": 33
       }
      ]
     },
@@ -1048,6 +1249,38 @@
        "week": 10,
        "day": 4,
        "order": 21
+      },
+      {
+       "title": "HANDOUT (Reading) (Hafta 11 Pazartesi)",
+       "url": "https://drive.google.com/file/d/1p5HYavyUEx859uztyTrtEpPFnWo7beg4/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 1,
+       "order": 3
+      },
+      {
+       "title": "HANDOUT (Reading) (Hafta 11 Çarşamba)",
+       "url": "https://drive.google.com/file/d/16N0cPrvYfwOdYQyQpssvcJkhgAYiP4-P/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 3,
+       "order": 14
+      },
+      {
+       "title": "HANDOUT (Reading - The Science of Luck)",
+       "url": "https://drive.google.com/file/d/151MxrYyI827UeaQzDI0qUdMwre4_OO1Q/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 4,
+       "order": 16
+      },
+      {
+       "title": "HANDOUT (Reading) (Hafta 12 Cuma)",
+       "url": "https://drive.google.com/file/d/1c8codxenp04ybi8LwXEETuevpZRVyt_g/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 5,
+       "order": 18
       }
      ]
     }
@@ -1262,6 +1495,70 @@
        "week": 10,
        "day": 0,
        "order": 32
+      },
+      {
+       "title": "HANDOUT (Listening) (Hafta 11)",
+       "url": "https://drive.google.com/file/d/1R4SCyO-fNgHoyG75v8H_QTVj2ziMZj1r/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 4,
+       "order": 15
+      },
+      {
+       "title": "Listening Handout Track 1 (Hafta 11)",
+       "url": "https://drive.google.com/file/d/13OUQlUDEQohhtx5_yC1ro3I7H71VP5kl/view",
+       "kind": "audio",
+       "week": 11,
+       "day": 4,
+       "order": 16
+      },
+      {
+       "title": "Listening Handout Track 2 (Hafta 11)",
+       "url": "https://drive.google.com/file/d/1MYvwOaHhECeNas6CDHgf8-U2HVFEebhk/view",
+       "kind": "audio",
+       "week": 11,
+       "day": 4,
+       "order": 17
+      },
+      {
+       "title": "Listening Handout Track 3 (Hafta 11)",
+       "url": "https://drive.google.com/file/d/1COxHahen5VsAnx9zyPADwLMLs0M2_Vuu/view",
+       "kind": "audio",
+       "week": 11,
+       "day": 4,
+       "order": 18
+      },
+      {
+       "title": "Self Study Handout Listening Track (Hafta 11)",
+       "url": "https://drive.google.com/file/d/1LXs3GyYJtS6gPrE7MqvENZiuQkk53Nmc/view",
+       "kind": "audio",
+       "week": 11,
+       "day": 0,
+       "order": 30
+      },
+      {
+       "title": "HANDOUT (Listening) (Hafta 12)",
+       "url": "https://drive.google.com/file/d/1HOdKWsTgROIfwcCE0zltd9JUEwrSw7VY/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 4,
+       "order": 12
+      },
+      {
+       "title": "Listening Track 1 - Montgomery Bus Boycott (Hafta 12)",
+       "url": "https://drive.google.com/file/d/1Gob7uSJ1W-7LeYqDB3yKMXMwfpD_31AU/view",
+       "kind": "audio",
+       "week": 12,
+       "day": 4,
+       "order": 13
+      },
+      {
+       "title": "Listening Track 2 (Hafta 12)",
+       "url": "https://drive.google.com/file/d/1nnG3X6pLrh8OvJ_Uhu_DVdLHMocVrLKY/view",
+       "kind": "audio",
+       "week": 12,
+       "day": 4,
+       "order": 14
       }
      ]
     }
@@ -1682,6 +1979,40 @@
        "week": 10,
        "day": 2,
        "order": 11
+      },
+      {
+       "title": "PPT SPEAKING (Challenges)",
+       "url": "https://drive.google.com/file/d/1Y9_LYDMjWisc6jNjpGDVopmDqt4mrrki/view",
+       "kind": "pptx"
+      },
+      {
+       "title": "PPT SPEAKING (Challenges) (PDF)",
+       "url": "https://drive.google.com/file/d/1LWb9-TacIR-wF1LGO3eEF3TkMiZlfgS6/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 1,
+       "order": 0
+      },
+      {
+       "title": "Follow Up Questions for Speaking Topics (Challenges)",
+       "url": "https://drive.google.com/file/d/1VagjDd85RnRieNjyaX08WwcUdSKj6qGc/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 1,
+       "order": 1
+      },
+      {
+       "title": "PPT SPEAKING (Revision Units 1-6)",
+       "url": "https://drive.google.com/file/d/19yDonNbCBOQfr8hgQSR45xfRcWR-YlWS/view",
+       "kind": "pptx"
+      },
+      {
+       "title": "PPT SPEAKING (Revision Units 1-6) (PDF)",
+       "url": "https://drive.google.com/file/d/1MBAblut0qG0w7O3xOAX2pxuMW7B8pQqS/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 2,
+       "order": 8
       }
      ]
     },
@@ -2123,6 +2454,50 @@
      ]
     },
     {
+     "id": "unit-home-away",
+     "name": "Home & Away / Living Abroad (Unit 6)",
+     "resources": [
+      {
+       "title": "INTEGRATED HANDOUT (Living Abroad)",
+       "url": "https://drive.google.com/file/d/1sUDy_HkCX5zc3m58Ss4vdQ76bSIGr_UC/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 2,
+       "order": 6
+      },
+      {
+       "title": "Living Abroad - Listening Track",
+       "url": "https://drive.google.com/file/d/1LThPpYqgdebQk09SV0IMl0KTDnw6dbuK/view",
+       "kind": "audio",
+       "week": 11,
+       "day": 2,
+       "order": 7
+      }
+     ]
+    },
+    {
+     "id": "unit-cyber",
+     "name": "Cyber Security",
+     "resources": [
+      {
+       "title": "INTEGRATED HANDOUT (Cyber Security)",
+       "url": "https://drive.google.com/file/d/1lRWMnfXp9AkFwpv-B7kx7rKKIanIfBXl/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 4,
+       "order": 19
+      },
+      {
+       "title": "Cyber Security (video)",
+       "url": "https://drive.google.com/file/d/1Ay2rEgwJqipr4jZlfcHUi6mlRy0ptvOZ/view",
+       "kind": "video",
+       "week": 11,
+       "day": 4,
+       "order": 20
+      }
+     ]
+    },
+    {
      "id": "unit-proverbs",
      "name": "Proverbs (atasözleri)",
      "resources": [
@@ -2288,6 +2663,70 @@
        "week": 9,
        "day": 0,
        "order": 32
+      },
+      {
+       "title": "HANDOUT (Revision Test - Use of English)",
+       "url": "https://drive.google.com/file/d/1QPmWmDaU4pq92iTgysPLuaZxxDrWpwZY/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 4,
+       "order": 21
+      },
+      {
+       "title": "Self Study - Units 1-6 Vocabulary Revision Test",
+       "url": "https://drive.google.com/file/d/1oxDN1MdqRQ2zgO5WRt9yub9NI5Ud_STy/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 0,
+       "order": 32
+      },
+      {
+       "title": "Self Study Handout (Hafta 11)",
+       "url": "https://drive.google.com/file/d/1Z-xaNWsnOZOVqGkH4_GLMFUpGdY4c21i/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 0,
+       "order": 29
+      },
+      {
+       "title": "Self Study Handout Answer Key (Hafta 11)",
+       "url": "https://drive.google.com/file/d/1UqRw45Fx5mgpHeMf8z1b7B4MgvrGbRnu/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 0,
+       "order": 31
+      },
+      {
+       "title": "Self Study Handout (Hafta 12)",
+       "url": "https://drive.google.com/file/d/1ew6csUOiG_67vkShzRGLxEfdwoHo9DXk/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 0,
+       "order": 24
+      },
+      {
+       "title": "Self Study Handout Answer Key (Hafta 12)",
+       "url": "https://drive.google.com/file/d/1XTnVwQ6Z4FH60MEgtdW0pl2gjU8dg9gd/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 0,
+       "order": 25
+      },
+      {
+       "title": "L4 Fall Week 11 (tüm materyaller, tek PDF)",
+       "url": "https://drive.google.com/file/d/1qHhutpfr4R9hmTwJG_N45Cd9TkdI8rcG/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 0,
+       "order": 27
+      },
+      {
+       "title": "L4 Fall Week 12 (tüm materyaller, tek PDF)",
+       "url": "https://drive.google.com/file/d/1XJtE9-vq-PSAa1pT0udOW2H3cQM1eQXN/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 0,
+       "order": 22
       }
      ]
     },
@@ -2336,6 +2775,38 @@
        "week": 10,
        "day": 0,
        "order": 28
+      },
+      {
+       "title": "L4 Fall Week 11 Program",
+       "url": "https://drive.google.com/file/d/1CG5MOucgBh9o6OrJz123Ti58qVJSrtYn/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 0,
+       "order": 25
+      },
+      {
+       "title": "L4 Fall Week 11 Objectives",
+       "url": "https://drive.google.com/file/d/1UFnoIdedRK7cNoPEGCjAGOX3V9IAe0Qr/view",
+       "kind": "pdf",
+       "week": 11,
+       "day": 0,
+       "order": 26
+      },
+      {
+       "title": "L4 Fall Week 12 Program",
+       "url": "https://drive.google.com/file/d/1kRtNP4f-CpR58K1S2pY0794xFTNHU8rV/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 0,
+       "order": 20
+      },
+      {
+       "title": "L4 Fall Week 12 Objectives",
+       "url": "https://drive.google.com/file/d/1U9yiUHFUlqSoRfsNTfRFAeNsdbDPLcJb/view",
+       "kind": "pdf",
+       "week": 12,
+       "day": 0,
+       "order": 21
       }
      ]
     }
@@ -2888,6 +3359,76 @@
    "title": "Self Study Handout (Hafta 10)",
    "kind": "pdf",
    "order": 30
+  },
+  {
+   "week": 11,
+   "day": 4,
+   "title": "Presentations (Group II)",
+   "kind": "link",
+   "order": 22
+  },
+  {
+   "week": 11,
+   "day": 5,
+   "title": "Speakout B1+ Unit 6 Review, s. 78",
+   "kind": "pdf",
+   "order": 23
+  },
+  {
+   "week": 11,
+   "day": 5,
+   "title": "Presentations (Group II)",
+   "kind": "link",
+   "order": 24
+  },
+  {
+   "week": 11,
+   "day": 0,
+   "title": "Workbook s. 42-45",
+   "kind": "pdf",
+   "order": 28
+  },
+  {
+   "week": 12,
+   "day": 2,
+   "title": "Proficiency Mock Exam 1",
+   "kind": "link",
+   "order": 5
+  },
+  {
+   "week": 12,
+   "day": 2,
+   "title": "Writing Mock Exam 1",
+   "kind": "link",
+   "order": 6
+  },
+  {
+   "week": 12,
+   "day": 2,
+   "title": "Geri bildirim dersi",
+   "kind": "link",
+   "order": 7
+  },
+  {
+   "week": 12,
+   "day": 4,
+   "title": "Presentations (Group III)",
+   "kind": "link",
+   "order": 17
+  },
+  {
+   "week": 12,
+   "day": 5,
+   "title": "Presentations (Group III)",
+   "kind": "link",
+   "order": 19
+  },
+  {
+   "week": 12,
+   "day": 0,
+   "title": "Workbook s. 46-49",
+   "kind": "pdf",
+   "order": 23
   }
  ]
 }

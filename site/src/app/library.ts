@@ -197,7 +197,7 @@ export function textNoteView(id: string): View {
   return {
     html: `${header(n.title || "Yazılı not", "Otomatik kaydedilir", "#/kutuphane", `<button class="iconbtn" id="pin" aria-label="Sabitle">${n.pinned ? "📌" : icon("plus")}</button><button class="iconbtn" id="del" aria-label="Sil">${icon("trash")}</button>`)}
   <input class="ntitle" id="title" placeholder="Başlık" value="${esc(n.title)}">
-  <div class="ntools"><button data-ins="# ">Başlık</button><button data-ins="**kalın**">Kalın</button><button data-ins="- ">Madde</button><button data-ins="[ ] ">Yapılacak</button><button data-date>Tarih</button><button id="sketch">${icon("pen")}Çizim</button><button id="prev">Önizle</button><button id="share">${icon("download")}Metin</button><button id="pdfout">${icon("pdf")}PDF</button><button id="tonb">${icon("book")}Deftere çevir</button></div>
+  <div class="ntools"><button data-ins="# ">Başlık</button><button data-ins="**kalın**">Kalın</button><button data-ins="- ">Madde</button><button data-ins="[ ] ">Yapılacak</button><button data-date>Tarih</button><button id="sketch">${icon("pen")}Çizim</button><button id="hw">${icon("text")}El yazısı</button><button id="prev">Önizle</button><button id="share">${icon("download")}Metin</button><button id="pdfout">${icon("pdf")}PDF</button><button id="tonb">${icon("book")}Deftere çevir</button></div>
   <textarea class="nbody" id="body" placeholder="Yazmaya başla…">${esc(n.body)}</textarea>
   <div class="card pad md hidden" id="preview"></div>`,
     mount(root) {
@@ -216,6 +216,7 @@ export function textNoteView(id: string): View {
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([`${title.value}\n\n${body.value}`], { type: "text/plain" })); a.download = (title.value || "not") + ".txt"; a.click();
       });
       root.querySelector("#sketch")!.addEventListener("click", () => sketchDialog(null, (sid) => { const pos = body.selectionStart; const pre = pos && body.value[pos - 1] !== "\n" ? "\n" : ""; body.setRangeText(`${pre}${SKETCH}${sid}\n`, pos, pos, "end"); save(); toast("Çizim eklendi · Önizle ile görürsün"); }));
+      root.querySelector("#hw")!.addEventListener("click", () => handwritingDialog((t) => { const pos = body.selectionStart; body.setRangeText(t, pos, body.selectionEnd, "end"); body.focus(); save(); }));
       root.querySelector("#preview")!.addEventListener("click", (e) => { const im = (e.target as HTMLElement).closest<HTMLElement>("[data-sk]"); if (im) sketchDialog(im.dataset.sk!, () => { root.querySelector<HTMLElement>("#preview")!.innerHTML = renderNote(body.value); }); });
       root.querySelector("#pdfout")!.addEventListener("click", async () => {
         const bytes = await notePdf(title.value, body.value);
@@ -307,4 +308,45 @@ async function notePdf(title: string, body: string): Promise<Uint8Array> {
     const p = pdf.addPage([595.28, 841.89]); p.drawImage(png, { x: 0, y: 0, width: 595.28, height: 841.89 });
   }
   return pdf.save();
+}
+
+// ---------- kalemle yazma paneli (Android: ML Kit digital ink "tr"; web: Google el yazısı giriş servisi, çizgi verisiyle) ----------
+export async function recognizeInk(strokes: number[][][], w: number, h: number, lang = "tr"): Promise<string[]> {
+  const res = await fetch("https://inputtools.google.com/request?ime=handwriting&app=sounote&cs=1&oe=UTF-8", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ options: "enable_pre_space", requests: [{ writing_guide: { writing_area_width: w, writing_area_height: h }, ink: strokes, language: lang }] }),
+  });
+  const j = await res.json();
+  if (j[0] !== "SUCCESS") throw new Error("Tanınamadı");
+  return (j[1]?.[0]?.[1] ?? []) as string[];
+}
+function handwritingDialog(insert: (t: string) => void) {
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="sheet wide"><h3>El yazısı</h3><p class="s">Kalemle ya da parmakla yaz, "Yazıya çevir"e bas, doğru olanı seç.</p><canvas class="sketchpad hwpad" width="1000" height="300"></canvas>
+    <div class="chips" id="hwc"></div>
+    <div class="actions"><button class="chip" id="hwclear">Temizle</button><span class="grow"></span><button class="btn ghost" id="hwno">Kapat</button><button class="btn" id="hwgo">Yazıya çevir</button></div></div>`;
+  document.body.appendChild(m);
+  const cv = m.querySelector("canvas")!, ctx = cv.getContext("2d")!;
+  const strokes: number[][][] = []; let cur: number[][] | null = null; const t0 = Date.now();
+  const clear = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); strokes.length = 0; m.querySelector("#hwc")!.innerHTML = ""; };
+  clear();
+  const pt = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [Math.round(((e.clientX - r.left) / r.width) * cv.width), Math.round(((e.clientY - r.top) / r.height) * cv.height)]; };
+  cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); cur = [[x], [y], [Date.now() - t0]]; strokes.push(cur); });
+  cv.addEventListener("pointermove", (e) => {
+    if (!cur) return; const [x, y] = pt(e); const n = cur[0].length;
+    ctx.strokeStyle = "#17181B"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cur[0][n - 1], cur[1][n - 1]); ctx.lineTo(x, y); ctx.stroke();
+    cur[0].push(x); cur[1].push(y); cur[2].push(Date.now() - t0);
+  });
+  const up = () => { cur = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  m.querySelector("#hwclear")!.addEventListener("click", clear);
+  m.querySelector("#hwno")!.addEventListener("click", () => m.remove());
+  m.querySelector("#hwgo")!.addEventListener("click", async () => {
+    if (!strokes.length) { toast("Önce bir şey yaz"); return; }
+    const box = m.querySelector<HTMLElement>("#hwc")!; box.innerHTML = `<span class="s">Tanınıyor…</span>`;
+    try {
+      const c = await recognizeInk(strokes, cv.width, cv.height);
+      box.innerHTML = c.length ? c.slice(0, 5).map((t) => `<button class="chip" data-hw="${esc(t)}">${esc(t)}</button>`).join("") : `<span class="s">Tanınamadı, daha büyük yazıp tekrar dene</span>`;
+      box.querySelectorAll<HTMLElement>("[data-hw]").forEach((b) => b.addEventListener("click", () => { insert(b.dataset.hw! + " "); clear(); toast("Eklendi · yazmaya devam edebilirsin"); }));
+    } catch { box.innerHTML = `<span class="s">Tanıma servisine ulaşılamadı (internet gerekir)</span>`; }
+  });
 }

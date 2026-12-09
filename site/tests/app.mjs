@@ -1093,6 +1093,25 @@ if (process.env.ONLY10) { } else {
   await ctx.close();
 }
 
+// ---------- 19. yazılı notta el yazısı paneli ----------
+{
+  console.log("\n19. El yazısını yazıya çevirme");
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+  let sent = null;
+  await ctx.route(/inputtools\.google\.com\/request/, (r) => { sent = JSON.parse(r.request().postData()); r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(["SUCCESS", [["x", ["merhaba", "merhaba!", "mehaba"], [], {}]]]) }); });
+  await page.goto(BASE + "#/kutuphane"); await page.click("#note"); await page.waitForSelector("#body");
+  await page.click("#hw"); await page.waitForSelector(".hwpad");
+  const bb = await page.locator(".hwpad").boundingBox();
+  await page.mouse.move(bb.x + 40, bb.y + 40); await page.mouse.down(); await page.mouse.move(bb.x + 120, bb.y + 90, { steps: 6 }); await page.mouse.up();
+  await page.mouse.move(bb.x + 150, bb.y + 40); await page.mouse.down(); await page.mouse.move(bb.x + 150, bb.y + 90, { steps: 4 }); await page.mouse.up();
+  await page.click("#hwgo"); await page.waitForSelector("[data-hw]");
+  check("çizgiler tanıyıcıya gidiyor (Türkçe, 2 çizgi)", sent?.requests?.[0]?.language === "tr" && sent.requests[0].ink.length === 2 && sent.requests[0].ink[0].length === 3);
+  check("adaylar gösteriliyor", (await page.locator("[data-hw]").count()) === 3);
+  await page.click('[data-hw="merhaba"]'); await page.click("#hwno");
+  check("seçilen aday nota yazılıyor", (await page.inputValue("#body")).includes("merhaba"));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

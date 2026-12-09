@@ -25,7 +25,8 @@ ve site/tests/app.mjs'e testi konur. Dala push = web canlıya çıkar (site.yml 
 | Kalem yan düğmesi (basılıyken silgi), uygulama kilidi (PIN; açılışta + 60 sn arka plan), sınav hatırlatıcıları (bildirim 1 gün önce 19:00 / 2 saat önce, site açıkken) + Takvime ekle (.ics, iki alarm), klasör bağla (alt klasör = klasör, yeni PDF kendiliğinden), otomatik yedek (klasöre günde bir, 2 dönüşümlü) | device.ts | 16 |
 | Widget yerine: ana ekran kısayolları (Kütüphane, Kartlar, Asistan, Takvim, Bu hafta) | manifest.webmanifest | – |
 
-Web'de karşılığı olmayan tek şey: el yazısını yazıya çevirme (Android ML Kit; tarayıcıda çevrimdışı tanıyıcı yok). Klasör bağlama ve otomatik yedek File System Access isteyen tarayıcılarda (Chrome/Edge bilgisayar); iPhone/Android tarayıcıda "Klasörden PDF al" ve "Yedeği indir" var.
+| Kalemle yazma paneli (el yazısını yazıya çevir; Android ML Kit "tr" yerine Google el yazısı giriş servisi, çizgi verisiyle, internet gerekir) | library.ts handwritingDialog | 19 |
+ Klasör bağlama ve otomatik yedek File System Access isteyen tarayıcılarda (Chrome/Edge bilgisayar); iPhone/Android tarayıcıda "Klasörden PDF al" ve "Yedeği indir" var.
 
 Doğrulama notları (9 Aralık, CI'da gerçek Chromium ile canlı sitede): Drive, tarayıcıdan gelen istekleri (Sec-Fetch başlıkları) 403 ile reddediyor; curl'de izin var ama tarayıcıda yok.
 Bu yüzden: "Hepsini indir" ilk denemede engeli görünce elle alma penceresini açar (Drive bağlantıları + indirilenleri tek seferde seçip klasöre koyma; test 17, canlıda 20 dosyayla doğrulandı).

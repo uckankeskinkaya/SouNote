@@ -370,3 +370,4 @@ body:not(.full) main > :nth-child(n+6) { animation-delay: .2s; }
 .row.prio .star { color: #B45309; }
 .applock { z-index: 100; background: var(--bg); } .applock input { width: 100%; font-size: 20px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; letter-spacing: .3em; } .s.bad { color: #C2410C; }
 .drivepl { width: 100%; height: 72px; border: 0; border-radius: 10px; margin: 8px 0; }
+.hwpad { aspect-ratio: 1000/300; }

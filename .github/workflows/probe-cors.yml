@@ -1,0 +1,16 @@
+name: CORS denemesi (geçici)
+on:
+  push:
+    paths: [".github/probe/**"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Drive ve Evren CORS başlıkları
+        run: |
+          O="https://uckankeskinkaya.github.io"
+          for u in "https://drive.google.com/uc?export=download&id=1vw-gAUFCWDxYUW-ARF9HvrnE6Ctzi99h" "https://drive.usercontent.google.com/download?id=1vw-gAUFCWDxYUW-ARF9HvrnE6Ctzi99h&export=download"; do
+            echo "== $u"; curl -sSL -D - -o /tmp/b -H "Origin: $O" "$u" | grep -iE '^(HTTP|location|access-control|content-type)' ; head -c 5 /tmp/b; echo
+          done
+          echo "== Evren preflight"
+          curl -s -D - -o /dev/null -X OPTIONS -H "Origin: $O" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type" https://evren-llmapi.ssyz.org.tr/v1/chat/completions | grep -iE '^(HTTP|access-control)'

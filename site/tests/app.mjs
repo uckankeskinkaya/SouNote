@@ -1072,6 +1072,27 @@ if (process.env.ONLY10) { } else {
   await ctx.close();
 }
 
+// ---------- 18. Listening: Drive sesi engellerse Drive oynatıcısı + yerel dosya ----------
+{
+  console.log("\n18. Listening: Drive engeli");
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+  await ctx.route(/drive\.usercontent\.google\.com\/download/, (r) => r.fulfill({ status: 403, contentType: "text/html", body: "<html>403</html>" }));
+  await ctx.route(/drive\.google\.com\/file\/d\/.*\/preview/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<html>oynatıcı</html>" }));
+  const sr = 8000, n = sr * 6, wav = Buffer.alloc(44 + n);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + n, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sr, 24); wav.writeUInt32LE(sr, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write("data", 36); wav.writeUInt32LE(n, 40); wav.fill(128, 44);
+  const wf = path.join(OUT, "track.wav"); fs.writeFileSync(wf, wav);
+  const audioUrl = "https://drive.google.com/file/d/1nCgb4uvRBz43bFH9YQfgrArGDlm_GVJP/view";
+  await page.goto(BASE + "#/dinle/" + encodeURIComponent(audioUrl)); await page.waitForSelector("#err:not([hidden])", { timeout: 10000 }).catch(() => undefined);
+  check("ses engellenince Drive oynatıcısı gösteriliyor", await page.isVisible("iframe.drivepl"));
+  await page.setInputFiles("#localau", wf); await page.waitForTimeout(800);
+  const d = await page.evaluate(() => document.querySelector("#au").duration);
+  check("seçilen yerel dosya bizim oynatıcıda açılıyor", Math.round(d) === 6 && !(await page.isVisible("#err")), `${d} sn`);
+  await page.reload(); await page.waitForTimeout(1000);
+  check("yerel ses hatırlanıyor", Math.round(await page.evaluate(() => document.querySelector("#au").duration)) === 6 && !(await page.isVisible("#err")));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

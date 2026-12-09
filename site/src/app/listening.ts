@@ -1,5 +1,5 @@
 // Listening pratiği (Android ListeningScreen + ListeningPlayer): hız, ±5 sn, A–B bölüm tekrarı (arada bekleme), kaldığın yer.
-import { cat, driveId, esc, header, icon, markActive, Resource, store, toast } from "./core";
+import { cat, driveId, esc, files, header, icon, markActive, Resource, store, toast } from "./core";
 import type { View } from "./main";
 import { resourceRow } from "./study";
 
@@ -46,7 +46,9 @@ export function listeningView(url: string): View {
       <label class="s">Arada <select id="gap">${GAPS.map((g) => `<option value="${g}">${g} sn</option>`).join("")}</select></label>
       <button class="chip" id="abClear" hidden>Temizle</button>
     </div>
-    <p class="s" id="err" hidden>Ses yüklenemedi. Dosya herkese açık değilse ya da çok büyükse Drive'da aç: <a href="${esc(url)}" target="_blank" rel="noopener">Drive ↗</a></p>
+    <div id="err" hidden><p class="s">Drive, tarayıcıdaki sitelerin sesi doğrudan çalmasına izin vermiyor. Aşağıda Drive'ın kendi oynatıcısıyla dinleyebilirsin. Hız, ±5 sn ve A–B tekrarı için dosyayı Drive'dan indirip seç; bu cihazda saklanır, bir daha sormaz.</p>
+      ${driveId(url) ? `<iframe class="drivepl" src="https://drive.google.com/file/d/${driveId(url)}/preview" allow="autoplay" title="Drive oynatıcısı"></iframe>` : ""}
+      <div class="actions"><a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">${icon("download")}Drive'da aç → İndir</a><label class="btn">${icon("upload")}İndirdiğim dosyayı seç<input type="file" id="localau" accept="audio/*,.mp3,.m4a,.wav" hidden></label></div></div>
   </div>
   <section><div class="sh"><h2>Notların</h2></div><div class="card pad"><textarea id="note" rows="4" placeholder="Duyduğun kelimeler, cevaplar…">${esc(note[key] ?? "")}</textarea></div></section>
   ${found?.related.length ? `<section><div class="sh"><h2>İlgili kaynaklar</h2></div><div class="card list">${found.related.map((r) => resourceRow(r)).join("")}</div></section>` : ""}
@@ -61,7 +63,14 @@ export function listeningView(url: string): View {
       const gap = () => Number(root.querySelector<HTMLSelectElement>("#gap")!.value);
       const savePos = () => { const p = store.get<Record<string, number>>("listenPos", {}); p[key] = au.currentTime; store.set("listenPos", p); };
       au.addEventListener("loadedmetadata", () => { dur.textContent = fmt(au.duration); if (pos[key] > 5 && pos[key] < au.duration - 3) { au.currentTime = pos[key]; toast(`Kaldığın yerden: ${fmt(pos[key])}`); } });
-      au.addEventListener("error", () => { root.querySelector<HTMLElement>("#err")!.hidden = false; });
+      let local = false;
+      au.addEventListener("error", () => { if (!local) root.querySelector<HTMLElement>("#err")!.hidden = false; });
+      const useBlob = (bl: Blob) => { local = true; au.src = URL.createObjectURL(bl); root.querySelector<HTMLElement>("#err")!.hidden = true; };
+      files.get<Blob>("lsn:" + key).then((bl) => { if (bl) useBlob(bl); }).catch(() => undefined);
+      root.querySelector<HTMLInputElement>("#localau")!.addEventListener("change", async (e) => {
+        const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+        await files.set("lsn:" + key, f); useBlob(f); toast("Ses bu cihaza kaydedildi");
+      });
       au.addEventListener("play", () => { play.innerHTML = icon("pause"); play.classList.add("on"); markActive(); });
       au.addEventListener("pause", () => { play.innerHTML = icon("play"); play.classList.remove("on"); savePos(); });
       au.addEventListener("timeupdate", () => {

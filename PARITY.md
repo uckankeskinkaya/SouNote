@@ -27,6 +27,8 @@ ve site/tests/app.mjs'e testi konur. Dala push = web canlıya çıkar (site.yml 
 
 Web'de karşılığı olmayan tek şey: el yazısını yazıya çevirme (Android ML Kit; tarayıcıda çevrimdışı tanıyıcı yok). Klasör bağlama ve otomatik yedek File System Access isteyen tarayıcılarda (Chrome/Edge bilgisayar); iPhone/Android tarayıcıda "Klasörden PDF al" ve "Yedeği indir" var.
 
-Doğrulama notları: Drive toplu indirme ve Listening sesi drive.usercontent.google.com'dan gelir (CI'da gerçek istekle CORS izni ve %PDF doğrulandı).
+Doğrulama notları (9 Aralık, CI'da gerçek Chromium ile canlı sitede): Drive, tarayıcıdan gelen istekleri (Sec-Fetch başlıkları) 403 ile reddediyor; curl'de izin var ama tarayıcıda yok.
+Bu yüzden: "Hepsini indir" ilk denemede engeli görünce elle alma penceresini açar (Drive bağlantıları + indirilenleri tek seferde seçip klasöre koyma; test 17, canlıda 20 dosyayla doğrulandı).
+Listening: ses yüklenemezse Drive'ın kendi oynatıcısı gömülür; indirilen dosya seçilince bizim oynatıcı (hız, ±5, A–B) çalar ve cihazda saklanır (test 18).
 Asistan: Evren sunucusu siteden gelen isteklere CORS izni vermiyor (CI'da doğrulandı); sitede Evren'le çalışmaz, başka OpenAI uyumlu servis girilebilir. Android'de çalışır.
 Kendi sınavını ekleme: Android 4.0'da da yok (kullanıcı: sınavları ben eklerim); web'de önemli/tamamlandı işareti var.

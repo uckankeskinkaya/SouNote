@@ -1,0 +1,1 @@
+import{t as e}from"./app-CeJYWg4O.js";var t=t=>({html:e(t,`Yakında`,`#/`)}),n=()=>t(`Ara`),r=()=>t(`İstatistik`);export{n as searchView,r as statsView};

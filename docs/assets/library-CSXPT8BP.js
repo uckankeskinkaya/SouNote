@@ -1,0 +1,1 @@
+import{t as e}from"./app-CeJYWg4O.js";var t=t=>({html:e(t,`Yakında`,`#/`)}),n=()=>t(`Kütüphane`),r=e=>t(`Not`);export{n as libraryView,r as textNoteView};

@@ -535,6 +535,40 @@ async function newPage(opts = {}) {
   await page.click("#menu"); await page.click('[data-a="history"]'); await page.waitForTimeout(300);
   check("not geçmişi listeleniyor", (await page.locator('.modal [data-a="restore"]').count()) >= 1);
   await page.click('.modal [data-a="close"]');
+  // çıkartma
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(150);
+  await page.click('[data-tool="stamp"]'); await page.click("#stickers"); await page.waitForSelector(".stickers img");
+  const sum = () => page.evaluate(() => { const c = document.querySelector(".page .ink"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i + 1]; return n; });
+  const beforeSt = await sum();
+  await page.click('.stickers [data-n="star"]'); await page.waitForTimeout(500);
+  check("çıkartma ekleniyor", (await sum()) !== beforeSt);
+  await page.click('[data-sel="done"]');
+  // cetvel: kalem kenara yaslanınca dalgalı çizgi düz olur
+  await page.click("#menu"); await page.click('[data-a="ruler"]');
+  check("cetvel açılıyor", await page.locator(".guide > svg").isVisible());
+  await page.click('[data-tool="pen"]');
+  const g = await page.evaluate(() => [innerWidth / 2, innerHeight / 2]);
+  const rows = (x0, x1, y0, y1) => page.evaluate(([x0, x1, y0, y1]) => { const c = document.querySelector(".page .ink"), r = c.getBoundingClientRect(), k = c.width / r.width; const d = c.getContext("2d").getImageData(Math.round((x0 - r.left) * k), Math.round((y0 - r.top) * k), Math.round((x1 - x0) * k), Math.round((y1 - y0) * k)); let n = 0; for (let y = 0; y < d.height; y++) { for (let x = 0; x < d.width; x++) if (d.data[(y * d.width + x) * 4 + 3] > 150) { n++; break; } } return n / k; }, [x0, x1, y0, y1]);
+  await page.evaluate(([cx, cy]) => {
+    const el = document.querySelector(".page");
+    const ev = (type, i) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 21, pointerType: "pen", clientX: cx - 150 + i * 10, clientY: cy - 36 + Math.sin(i) * 9, pressure: 0.5, isPrimary: true }));
+    ev("pointerdown", 0); for (let i = 1; i <= 30; i++) ev("pointermove", i); ev("pointerup", 30);
+  }, g);
+  const h = await rows(g[0] - 140, g[0] + 140, g[1] - 70, g[1] - 10);
+  check("cetvel: çizgi kenara oturuyor (düz)", h > 0 && h < 6, `${h.toFixed(1)}px yükseklik`);
+  await page.click("#menu"); await page.click('[data-a="ruler"]');
+  check("cetvel kapanıyor", (await page.locator(".guide > svg").count()) === 0 || !(await page.locator(".guide").isVisible()));
+  await page.click("#menu"); await page.click('[data-a="protractor"]');
+  check("açıölçer açılıyor", await page.locator(".guide path.gb").isVisible());
+  await page.click(".guide .gx");
+  // kalem halkası: kıpırdatmadan basılı tut
+  await page.evaluate(([cx, cy]) => { const el = document.querySelector(".page"); el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 23, pointerType: "pen", clientX: cx, clientY: cy + 200, pressure: 0.5, isPrimary: true })); }, g);
+  await page.waitForTimeout(650);
+  check("kalem halkası açılıyor", (await page.locator(".penring button").count()) >= 4);
+  await page.evaluate(([cx, cy]) => document.querySelector(".page").dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 23, pointerType: "pen", clientX: cx, clientY: cy + 200 })), g);
+  await page.click('.penring [data-r="t:hl"]');
+  check("halkadan fosforlu seçiliyor", (await page.locator('[data-tool="hl"].on').count()) === 1 && (await page.locator(".penring").count()) === 0);
+  await page.click('[data-tool="pen"]');
   // sadece notlu sayfalar, PNG, yazdır, çift sayfa
   await page.waitForTimeout(500);
   await page.click("#menu");

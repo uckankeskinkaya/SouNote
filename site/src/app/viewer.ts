@@ -21,6 +21,7 @@ interface Sel { page: number; strokes: Stroke[]; texts: TextBox[]; images: Img[]
 const COLORS = ["#17181B", "#1E4BF0", "#C2410C", "#15803D", "#7C3AED", "#BE185D"];
 const HL_COLORS = ["#FACC15", "#4ADE80", "#60A5FA", "#F472B6"];
 const TAPE_COLORS = ["#F59E0B", "#38BDF8", "#A78BFA", "#F472B6"];
+const STICKERS = ["star", "check", "heart", "idea", "warning", "question", "pin", "clock", "thumbs", "fire", "books", "arrow"];
 const STAMPS = ["✓", "✗", "★", "!", "?", "♥", "→", "①", "②", "③"];
 const SHAPES: [ShapeKind, string][] = [["line", "Çizgi"], ["arrow", "Ok"], ["rect", "Dikdörtgen"], ["ellipse", "Elips"], ["triangle", "Üçgen"]];
 const TOOLS: [Tool, string, string][] = [["pen", "Kalem", "pen"], ["hl", "Fosforlu", "highlighter"], ["eraser", "Silgi", "eraser"], ["shape", "Şekil", "shape"], ["lasso", "Lasso", "lasso"],
@@ -118,8 +119,8 @@ export async function viewerView(id: string): Promise<View> {
     const s = doc.landscape ? { w: A4.h, h: A4.w } : A4;
     sizes = Array.from({ length: doc.pages ?? 1 }, () => ({ ...s }));
   }
-  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType, snap: true });
-  prefs.tape ??= TAPE_COLORS[0]; prefs.penType ??= "fountain"; prefs.spread ??= false; prefs.shape ??= "rect"; prefs.stamp ??= STAMPS[0];
+  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType, snap: true, penRing: true, recent: [] as string[] });
+  prefs.tape ??= TAPE_COLORS[0]; prefs.recent ??= []; prefs.penRing ??= true; prefs.penType ??= "fountain"; prefs.spread ??= false; prefs.shape ??= "rect"; prefs.stamp ??= STAMPS[0];
   if (!TOOLS.some(([t]) => t === prefs.tool)) prefs.tool = "pen";
   const startPage = Math.min(sizes.length - 1, store.get<Record<string, number>>("lastPage", {})[id] ?? 0);
   return {
@@ -353,13 +354,97 @@ export async function viewerView(id: string): Promise<View> {
         drawInk(p); save(); paintTools();
       }
 
+      // ---------- cetvel / açıölçer (Android GuideOverlay): ekrana sabit; parmakla/tutamaçla taşı, döndür; kalem kenara oturur ----------
+      type GuideKind = "ruler" | "protractor";
+      const guide = { kind: null as GuideKind | null, cx: innerWidth / 2, cy: innerHeight / 2, a: 0 };
+      const RL = Math.min(560, innerWidth - 40), RT = 76, RR = Math.min(170, innerWidth / 2 - 20), SNAP = 22;
+      const glx = (x: number, y: number) => (x - guide.cx) * Math.cos(guide.a) + (y - guide.cy) * Math.sin(guide.a);
+      const gly = (x: number, y: number) => -(x - guide.cx) * Math.sin(guide.a) + (y - guide.cy) * Math.cos(guide.a);
+      const gwx = (a: number, b: number) => guide.cx + a * Math.cos(guide.a) - b * Math.sin(guide.a);
+      const gwy = (a: number, b: number) => guide.cy + a * Math.sin(guide.a) + b * Math.cos(guide.a);
+      const guideEl = document.createElement("div"); guideEl.className = "guide"; guideEl.hidden = true; root.appendChild(guideEl);
+      function guideHit(x: number, y: number) {
+        if (!guide.kind) return false; const a = glx(x, y), b = gly(x, y);
+        return guide.kind === "ruler" ? Math.abs(a) <= RL / 2 && Math.abs(b) <= RT / 2 : Math.hypot(a, b) <= RR && b <= 6;
+      }
+      function paintGuide() {
+        if (!guide.kind) { guideEl.hidden = true; return; }
+        guideEl.hidden = false;
+        guideEl.style.transform = `translate(${guide.cx}px, ${guide.cy}px) rotate(${guide.a}rad)`;
+        const deg = Math.round((((-guide.a * 180) / Math.PI) % 180 + 180) % 180);
+        let svg = "";
+        if (guide.kind === "ruler") {
+          let t = ""; for (let x = -RL / 2 + 10, i = 1; x < RL / 2; x += 10, i++) { const L = i % 10 === 0 ? 18 : i % 5 === 0 ? 12 : 7; t += `<line x1="${x}" y1="${-RT / 2}" x2="${x}" y2="${-RT / 2 + L}"/><line x1="${x}" y1="${RT / 2}" x2="${x}" y2="${RT / 2 - L}"/>`; }
+          svg = `<svg width="${RL}" height="${RT}" viewBox="${-RL / 2} ${-RT / 2} ${RL} ${RT}" style="left:${-RL / 2}px;top:${-RT / 2}px"><rect x="${-RL / 2}" y="${-RT / 2}" width="${RL}" height="${RT}" rx="6" class="gb"/><g class="gt">${t}</g><text x="0" y="5" class="ga">${deg}°</text></svg>`;
+        } else {
+          let t = ""; for (let d = 0; d <= 180; d += 5) { const r = (d * Math.PI) / 180, L = d % 30 === 0 ? 16 : d % 10 === 0 ? 10 : 6; t += `<line x1="${-RR * Math.cos(r)}" y1="${-RR * Math.sin(r)}" x2="${-(RR - L) * Math.cos(r)}" y2="${-(RR - L) * Math.sin(r)}"/>`; if (d % 30 === 0) t += `<text x="${-(RR - 28) * Math.cos(r)}" y="${-(RR - 28) * Math.sin(r) + 4}" class="gl">${d}</text>`; }
+          svg = `<svg width="${RR * 2}" height="${RR + 8}" viewBox="${-RR} ${-RR} ${RR * 2} ${RR + 8}" style="left:${-RR}px;top:${-RR}px"><path d="M ${-RR} 0 A ${RR} ${RR} 0 0 1 ${RR} 0 Z" class="gb"/><g class="gt">${t}</g><circle r="3" class="gdot"/><text x="0" y="-${RR / 2}" class="ga" id="gang">${deg}°</text></svg>`;
+        }
+        const end = guide.kind === "ruler" ? RL / 2 - 22 : RR - 16;
+        guideEl.innerHTML = svg + `<button class="gh gmove" style="left:-18px;top:${guide.kind === "ruler" ? -18 : -RR / 2 + 6}px" aria-label="Taşı">${icon("hand")}</button>
+          <button class="gh grot" style="left:${end - 16}px;top:${guide.kind === "ruler" ? -16 : -30}px" aria-label="Döndür">${icon("refresh")}</button>
+          <button class="gh gx" style="left:${-end - 16}px;top:${guide.kind === "ruler" ? -16 : -30}px" aria-label="Kapat">${icon("close")}</button>`;
+        const grip = (sel: string, fn: (x: number, y: number) => void) => {
+          const b = guideEl.querySelector<HTMLElement>(sel)!;
+          b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch { /* */ } const mv = (ev: PointerEvent) => fn(ev.clientX, ev.clientY); const up = () => { b.removeEventListener("pointermove", mv); b.removeEventListener("pointerup", up); paintGuide(); }; b.addEventListener("pointermove", mv); b.addEventListener("pointerup", up); });
+        };
+        let off: [number, number] | null = null;
+        grip(".gmove", (x, y) => { off ??= [guide.cx - x, guide.cy - y]; guide.cx = x + off[0]; guide.cy = y + off[1]; guideEl.style.transform = `translate(${guide.cx}px, ${guide.cy}px) rotate(${guide.a}rad)`; });
+        grip(".grot", (x, y) => { let a = Math.atan2(y - guide.cy, x - guide.cx) - Math.atan2(guide.kind === "ruler" ? 0 : -14, end); const st = Math.PI / 12; if (Math.abs(a - Math.round(a / st) * st) < 0.05) a = Math.round(a / st) * st; guide.a = a; guideEl.style.transform = `translate(${guide.cx}px, ${guide.cy}px) rotate(${guide.a}rad)`; const t = guideEl.querySelector(".ga"); if (t) t.textContent = `${Math.round((((-a * 180) / Math.PI) % 180 + 180) % 180)}°`; });
+        guideEl.querySelector(".gx")!.addEventListener("click", () => { guide.kind = null; paintGuide(); });
+      }
+      /** Kalem cetvel kenarına (ya da açıölçerin yayına/tabanına) yakın başladıysa noktaları o kenara izdüşüren işlev. */
+      function guideSnap(x: number, y: number): ((x: number, y: number) => [number, number]) | null {
+        if (!guide.kind) return null;
+        const a = glx(x, y), b = gly(x, y);
+        if (guide.kind === "ruler") {
+          for (const side of [-RT / 2, RT / 2]) if (Math.abs(b - side) < SNAP && Math.abs(a) <= RL / 2 + SNAP)
+            return (px, py) => { const aa = Math.max(-RL / 2, Math.min(RL / 2, glx(px, py))); return [gwx(aa, side), gwy(aa, side)]; };
+          return null;
+        }
+        if (Math.abs(b) < SNAP && Math.abs(a) <= RR) return (px, py) => { const aa = Math.max(-RR, Math.min(RR, glx(px, py))); return [gwx(aa, 0), gwy(aa, 0)]; };
+        if (Math.abs(Math.hypot(a, b) - RR) < SNAP && b <= SNAP) return (px, py) => {
+          const t = Math.max(-Math.PI, Math.min(0, Math.atan2(gly(px, py), glx(px, py))));
+          const g = guideEl.querySelector("#gang"); if (g) g.textContent = `${Math.round(180 + (t * 180) / Math.PI)}°`;
+          return [gwx(RR * Math.cos(t), RR * Math.sin(t)), gwy(RR * Math.cos(t), RR * Math.sin(t))];
+        };
+        return null;
+      }
+      const guideTouch = new Map<number, { x: number; y: number }>();
+      function guideTouchMove(e: PointerEvent) {
+        const prev = guideTouch.get(e.pointerId)!; const now = { x: e.clientX, y: e.clientY };
+        if (guideTouch.size === 1) { guide.cx += now.x - prev.x; guide.cy += now.y - prev.y; }
+        else { const other = [...guideTouch.entries()].find(([k]) => k !== e.pointerId)![1]; guide.a += Math.atan2(now.y - other.y, now.x - other.x) - Math.atan2(prev.y - other.y, prev.x - other.x); }
+        guideTouch.set(e.pointerId, now); paintGuide();
+      }
+
+      // ---------- hızlı kalem halkası: kalemle kıpırdatmadan basılı tut (Android PenRing) ----------
+      let ringT: ReturnType<typeof setTimeout> | undefined; let ringStart: [number, number] | null = null;
+      function closeRing() { document.querySelector(".penring")?.remove(); }
+      function showRing(x: number, y: number) {
+        closeRing();
+        const items: [string, string][] = [["t:pen", "pen"], ["t:hl", "highlighter"], ["t:eraser", "eraser"], ...(prefs.recent.length ? prefs.recent : COLORS.slice(0, 4)).slice(0, 5).map((c) => ["c:" + c, c] as [string, string])];
+        const R = 62;
+        const ring = document.createElement("div"); ring.className = "penring";
+        ring.style.left = Math.max(R + 24, Math.min(innerWidth - R - 24, x)) + "px"; ring.style.top = Math.max(R + 24, Math.min(innerHeight - R - 24, y)) + "px";
+        ring.innerHTML = items.map(([k, v], i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / items.length; return `<button data-r="${k}" style="left:${R * Math.cos(a) - 21}px;top:${R * Math.sin(a) - 21}px${k.startsWith("c:") ? `;background:${v}` : ""}" class="${k.startsWith("c:") ? "rc" : ""} ${k === "t:" + tool || k === "c:" + prefs.color ? "on" : ""}">${k.startsWith("t:") ? icon(v) : ""}</button>`; }).join("");
+        document.body.appendChild(ring);
+        ring.addEventListener("click", (e) => {
+          const k = (e.target as HTMLElement).closest<HTMLElement>("[data-r]")?.dataset.r; if (!k) return;
+          if (k.startsWith("t:")) { tool = k.slice(2) as Tool; prefs.tool = tool; savePrefs(); } else { setColor(k.slice(2)); if (tool !== "pen" && tool !== "text") { tool = "pen"; prefs.tool = tool; savePrefs(); } }
+          paintTools(); closeRing();
+        });
+        setTimeout(() => document.addEventListener("pointerdown", function out(ev) { if (!(ev.target as HTMLElement).closest(".penring")) { closeRing(); document.removeEventListener("pointerdown", out, true); } }, true), 0);
+      }
+
       // ---------- girdi ----------
       const pointers = new Map<number, { x: number; y: number; sx: number; sy: number; page: number; el: HTMLElement; e: PointerEvent }>();
       let penDown = false; let pinch: { d: number; z: number } | null = null;
-      let cur: { page: number; st: Stroke; x0: number; y0: number; x1?: number; y1?: number; snapped?: boolean } | null = null;
+      let cur: { page: number; st: Stroke; x0: number; y0: number; x1?: number; y1?: number; snapped?: boolean; edge?: (x: number, y: number) => [number, number] } | null = null;
       let holdT: ReturnType<typeof setTimeout> | undefined;
       let drag: { page: number; mode: "move" | "scale"; x: number; y: number; box: { x: number; y: number; w: number; h: number } } | null = null;
-      const toPt = (el: HTMLElement, e: PointerEvent, page: number) => { const r = el.getBoundingClientRect(); const k = r.width / sizes[page].w; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
+      const toPtXY = (el: HTMLElement, cx: number, cy: number, page: number) => { const r = el.getBoundingClientRect(); const k = r.width / sizes[page].w; return [(cx - r.left) / k, (cy - r.top) / k]; };
+      const toPt = (el: HTMLElement, e: PointerEvent, page: number) => toPtXY(el, e.clientX, e.clientY, page);
       const capture = (el: HTMLElement, e: PointerEvent) => { try { el.setPointerCapture(e.pointerId); } catch { /* bazı tarayıcılarda yakalanamaz */ } };
       const draws = (e: PointerEvent) => tool !== "hand" && (e.pointerType === "pen" || e.pointerType === "mouse" || (e.pointerType === "touch" && prefs.finger));
       function erase(page: number, x: number, y: number) {
@@ -378,6 +463,7 @@ export async function viewerView(id: string): Promise<View> {
       pageEls().forEach((el, page) => {
         el.addEventListener("pointerdown", (e) => {
           if (e.pointerType === "touch" && penDown) return; // avuç içi
+          if (e.pointerType === "touch" && (guideTouch.size || guideHit(e.clientX, e.clientY))) { guideTouch.set(e.pointerId, { x: e.clientX, y: e.clientY }); capture(el, e); return; }
           if (!draws(e)) { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, page, el, e }); capture(el, e); return; }
           e.preventDefault(); capture(el, e);
           const [x, y] = toPt(el, e, page);
@@ -394,7 +480,11 @@ export async function viewerView(id: string): Promise<View> {
           if (tool === "tape" && toggleTape(page, x, y)) return;
           if (tool !== "eraser" && ink.layers[ink.active].hidden) { ink.layers[ink.active].hidden = false; save(); sizes.forEach((_, q) => drawInk(q)); toast(`"${ink.layers[ink.active].name}" gizliydi, gösterildi`); }
           record(page);
-          if (tool === "eraser") { penDown = true; cur = { page, st: { t: "pen", c: "", w: 0, pts: [] }, x0: x, y0: y }; erase(page, x, y); return; }
+          if (tool === "eraser") {
+            penDown = true; cur = { page, st: { t: "pen", c: "", w: 0, pts: [] }, x0: x, y0: y }; erase(page, x, y);
+            if (e.pointerType === "pen" && prefs.penRing !== false) { ringStart = [e.clientX, e.clientY]; clearTimeout(ringT); ringT = setTimeout(() => { if (cur?.page === page && ringStart) { cur = null; penDown = false; showRing(ringStart[0], ringStart[1]); } }, 450); }
+            return;
+          }
           penDown = e.pointerType === "pen";
           const pr = e.pointerType === "pen" && prefs.penType !== "ball" ? e.pressure || 0.5 : 0.5;
           const l = ink.active;
@@ -404,10 +494,20 @@ export async function viewerView(id: string): Promise<View> {
             : tool === "shape" ? { t: "pen", c: prefs.color, w: prefs.width, pts: shapePoints(prefs.shape, x, y, x, y), l }
             : { t: "pen", c: prefs.color, w: prefs.width, pts: [x, y, pr], l, ...(pk ? { k: pk } : {}) };
           cur = { page, st, x0: x, y0: y };
+          if (tool === "pen" || tool === "hl") {
+            const edge = guideSnap(e.clientX, e.clientY);
+            if (edge) { cur.edge = edge; const [ex, ey] = edge(e.clientX, e.clientY); const [px2, py2] = toPtXY(el, ex, ey, page); st.pts[0] = px2; st.pts[1] = py2; }
+          }
+          if (e.pointerType === "pen" && prefs.penRing !== false && !cur.edge) {
+            ringStart = [e.clientX, e.clientY]; clearTimeout(ringT);
+            ringT = setTimeout(() => { if (cur?.page === page && cur.st.pts.length <= 6 && ringStart) { undo.pop(); cur = null; penDown = false; drawInk(page); showRing(ringStart[0], ringStart[1]); } }, 450);
+          }
           drawInk(page, cur.st);
         });
         el.addEventListener("pointermove", (e) => {
+          if (guideTouch.has(e.pointerId)) { guideTouchMove(e); return; }
           if (pointers.has(e.pointerId)) { panOrPinch(e); return; }
+          if (ringStart && Math.hypot(e.clientX - ringStart[0], e.clientY - ringStart[1]) > 8) { clearTimeout(ringT); ringStart = null; }
           if (laserDown && laser?.page === page) { const [x, y] = toPt(el, e, page); laser.pts.push({ x, y, t: performance.now() }); return; }
           if (lassoPoly?.page === page) { const [x, y] = toPt(el, e, page); lassoPoly.pts.push(x, y); drawInk(page); return; }
           if (drag?.page === page) {
@@ -430,7 +530,7 @@ export async function viewerView(id: string): Promise<View> {
             drawInk(page, cur.st); return;
           }
           if (cur.snapped) return;
-          if (tool === "pen" && prefs.snap !== false) {
+          if (tool === "pen" && prefs.snap !== false && !cur.edge) {
             clearTimeout(holdT);
             holdT = setTimeout(() => { // kıpırdatmadan bekletince şekle çevir
               if (!cur || cur.page !== page || cur.snapped || tool !== "pen") return;
@@ -439,7 +539,7 @@ export async function viewerView(id: string): Promise<View> {
             }, 650);
           }
           for (const ev of evs) {
-            const [x, y] = toPt(el, ev, page);
+            const [x, y] = cur.edge ? toPtXY(el, ...cur.edge(ev.clientX, ev.clientY), page) : toPt(el, ev, page);
             if (tool === "eraser") { erase(page, x, y); continue; }
             const p = cur.st.pts, n = p.length;
             if (Math.hypot(p[n - 3] - x, p[n - 2] - y) < 0.6 / zoom) continue;
@@ -448,7 +548,8 @@ export async function viewerView(id: string): Promise<View> {
           if (tool !== "eraser") drawInk(page, cur.st);
         });
         const end = (e: PointerEvent) => {
-          clearTimeout(holdT);
+          clearTimeout(holdT); clearTimeout(ringT); ringStart = null;
+          if (guideTouch.delete(e.pointerId)) return;
           const pt = pointers.get(e.pointerId);
           if (pt) {
             pointers.delete(e.pointerId);
@@ -504,6 +605,7 @@ export async function viewerView(id: string): Promise<View> {
       const colorRow = () => `${COLORS.map((c) => `<button class="sw ${c === prefs.color ? "on" : ""}" data-c="${c}" style="background:${c}"></button>`).join("")}<input type="color" id="cc" value="${prefs.color}" aria-label="Renk seç">`;
       const widthRow = () => `<input type="range" id="w" min="0.4" max="6" step="0.2" value="${prefs.width}" aria-label="Kalınlık"><span class="wv">${prefs.width.toFixed(1)}</span>`;
       const layerChip = () => ink.layers.length > 1 ? `<button class="chip" id="layerchip">${icon("layers")}${esc(ink.layers[ink.active].name)}</button>` : "";
+      function setColor(c: string) { prefs.color = c; prefs.recent = [c, ...prefs.recent.filter((x) => x !== c)].slice(0, 5); savePrefs(); }
       function paintTools() {
         root.querySelectorAll<HTMLElement>("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool));
         const fingerToggle = `<label class="fin"><input type="checkbox" id="finger" ${prefs.finger ? "checked" : ""}> Parmakla çiz</label>`;
@@ -512,7 +614,7 @@ export async function viewerView(id: string): Promise<View> {
         else if (tool === "hl") h = HL_COLORS.map((c) => `<button class="sw ${c === prefs.hl ? "on" : ""}" data-h="${c}" style="background:${c}"></button>`).join("") + layerChip();
         else if (tool === "eraser") h = `<span class="s">Silmek istediğin çizginin üstünden geç${ink.layers.length > 1 ? " (sadece etkin katman)" : ""}</span>${layerChip()}`;
         else if (tool === "shape") h = `<div class="seg mini">${SHAPES.map(([k, l]) => `<a data-shape="${k}" class="${k === prefs.shape ? "on" : ""}">${l}</a>`).join("")}</div>${colorRow()}${widthRow()}`;
-        else if (tool === "stamp") h = `<div class="stamps">${STAMPS.map((s) => `<button class="stampbtn ${s === prefs.stamp ? "on" : ""}" data-stamp="${s}" style="color:${prefs.color}">${s}</button>`).join("")}</div>${colorRow()}`;
+        else if (tool === "stamp") h = `<div class="stamps">${STAMPS.map((s) => `<button class="stampbtn ${s === prefs.stamp ? "on" : ""}" data-stamp="${s}" style="color:${prefs.color}">${s}</button>`).join("")}</div><button class="chip" id="stickers">${icon("image")}Çıkartmalar</button>${colorRow()}`;
         else if (tool === "tape") h = `${TAPE_COLORS.map((c) => `<button class="sw ${c === prefs.tape ? "on" : ""}" data-t="${c}" style="background:${c}"></button>`).join("")}<span class="s">Sürükle: bant koy · dokun: aç/kapat (dışa aktarılmaz)</span>`;
         else if (tool === "laser") h = `<span class="s">Lazer: gösterip anlatmak için, iz kaybolur ve kaydedilmez</span>`;
         else if (tool === "lasso") h = sel ? `<span class="s">${sel.strokes.length + sel.texts.length + sel.images.length} öğe seçili · sürükle: taşı · köşe: büyüt</span>
@@ -522,17 +624,18 @@ export async function viewerView(id: string): Promise<View> {
         sub.innerHTML = h + (tool !== "hand" && tool !== "laser" ? fingerToggle : "");
         pagesEl.classList.toggle("drawing", tool !== "hand");
         pagesEl.classList.toggle("fingerdraw", prefs.finger && tool !== "hand");
-        sub.querySelectorAll<HTMLElement>("[data-c]").forEach((b) => b.addEventListener("click", () => { prefs.color = b.dataset.c!; savePrefs(); paintTools(); }));
+        sub.querySelectorAll<HTMLElement>("[data-c]").forEach((b) => b.addEventListener("click", () => { setColor(b.dataset.c!); paintTools(); }));
         sub.querySelectorAll<HTMLElement>("[data-h]").forEach((b) => b.addEventListener("click", () => { prefs.hl = b.dataset.h!; savePrefs(); paintTools(); }));
         sub.querySelectorAll<HTMLElement>("[data-t]").forEach((b) => b.addEventListener("click", () => { prefs.tape = b.dataset.t!; savePrefs(); paintTools(); }));
         sub.querySelectorAll<HTMLElement>("[data-pt]").forEach((b) => b.addEventListener("click", () => { prefs.penType = b.dataset.pt as PenType; savePrefs(); paintTools(); }));
         sub.querySelectorAll<HTMLElement>("[data-shape]").forEach((b) => b.addEventListener("click", () => { prefs.shape = b.dataset.shape as ShapeKind; savePrefs(); paintTools(); }));
         sub.querySelectorAll<HTMLElement>("[data-stamp]").forEach((b) => b.addEventListener("click", () => { prefs.stamp = b.dataset.stamp!; savePrefs(); paintTools(); }));
         sub.querySelectorAll<HTMLElement>("[data-sel]").forEach((b) => b.addEventListener("click", () => selAction(b.dataset.sel!)));
-        sub.querySelector<HTMLInputElement>("#cc")?.addEventListener("input", (e) => { prefs.color = (e.target as HTMLInputElement).value; savePrefs(); });
+        sub.querySelector<HTMLInputElement>("#cc")?.addEventListener("change", (e) => setColor((e.target as HTMLInputElement).value));
         sub.querySelector<HTMLInputElement>("#w")?.addEventListener("input", (e) => { prefs.width = Number((e.target as HTMLInputElement).value); (sub.querySelector(".wv") as HTMLElement).textContent = prefs.width.toFixed(1); savePrefs(); });
         sub.querySelector<HTMLInputElement>("#finger")?.addEventListener("change", (e) => { prefs.finger = (e.target as HTMLInputElement).checked; savePrefs(); paintTools(); });
         sub.querySelector("#layerchip")?.addEventListener("click", layersDialog);
+        sub.querySelector("#stickers")?.addEventListener("click", stickersDialog);
       }
       root.querySelectorAll<HTMLElement>("[data-tool]").forEach((b) => b.addEventListener("click", () => {
         tool = b.dataset.tool as Tool; prefs.tool = tool; savePrefs();
@@ -711,13 +814,25 @@ export async function viewerView(id: string): Promise<View> {
         const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
         const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
         c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-        const src = c.toDataURL(f.type === "image/png" ? "image/png" : "image/jpeg", 0.85);
-        const p = currentPage(), s = sizes[p]; const w = s.w * 0.5, h = (w * c.height) / c.width;
+        insertImage(c.toDataURL(f.type === "image/png" ? "image/png" : "image/jpeg", 0.85), c.width, c.height, 0.5);
+        toast("Resim eklendi: sürükleyip taşı, köşeden büyüt");
+      });
+      function insertImage(src: string, iw: number, ih: number, frac: number) {
+        const p = currentPage(), s = sizes[p]; const w = s.w * frac, h = (w * ih) / iw;
         record(p); const im = { x: (s.w - w) / 2, y: Math.max(20, (s.h - h) / 3), w, h, src };
         (ink.images[p] ??= []).push(im); save();
         tool = "lasso"; prefs.tool = tool; sel = { page: p, strokes: [], texts: [], images: [im] }; paintTools(); drawInk(p);
-        toast("Resim eklendi: sürükleyip taşı, köşeden büyüt");
-      });
+      }
+      // ---------- çıkartmalar (Android Art.STICKERS) ----------
+      function stickersDialog() {
+        modal("Çıkartmalar", `<div class="stickers">${STICKERS.map((n) => `<button data-a="st" data-n="${n}"><img src="stickers/${n}.png" alt="${n}"></button>`).join("")}</div>`, async (a, el, m) => {
+          if (a !== "st") return; m.remove();
+          const img = new Image(); img.src = `stickers/${el.dataset.n}.png`;
+          try { await img.decode(); } catch { toast("Çıkartma yüklenemedi"); return; }
+          const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d")!.drawImage(img, 0, 0);
+          insertImage(c.toDataURL("image/png"), c.width, c.height, 0.16); toast("Çıkartma eklendi");
+        });
+      }
 
       root.querySelector("#menu")!.addEventListener("click", () => {
         const cp = currentPage();
@@ -736,6 +851,9 @@ export async function viewerView(id: string): Promise<View> {
           ${row("audio", "headphones", "Ses kayıtları")}
           ${row("night", "spark", prefs.night ? "Gece okumayı kapat" : "Gece okuma", "Sayfa renklerini ters çevirir")}
           ${sizes.length > 1 ? row("spread", "book", prefs.spread ? "Tek sayfa görünümü" : "Çift sayfa görünümü", "Geniş ekranda iki sayfa yan yana") : ""}
+          ${row("ruler", "shape", guide.kind === "ruler" ? "Cetveli kaldır" : "Cetvel", "Kalemi kenarına yaslayınca düz çizer; parmakla taşı, iki parmakla döndür")}
+          ${row("protractor", "shape", guide.kind === "protractor" ? "Açıölçeri kaldır" : "Açıölçer", "Yay ve taban boyunca çizer, açıyı gösterir")}
+          ${row("ring", "pen", prefs.penRing !== false ? "Kalem halkasını kapat" : "Kalem halkasını aç", "Kalemle kıpırdatmadan basılı tutunca araç ve renk halkası")}
           ${row("history", "undo", "Not geçmişi", `Sayfa ${cp + 1}'in önceki hâlleri`)}
           ${row("snap", "shape", prefs.snap !== false ? "Şekil düzeltmeyi kapat" : "Şekil düzeltmeyi aç", "Kalemle çizip bekletince çizgi, daire, dikdörtgen ya da üçgene döner")}
           ${row("pomodoro", "timer", "Pomodoro", "25/5 ya da 50/10 odak zamanlayıcısı")}
@@ -768,6 +886,8 @@ export async function viewerView(id: string): Promise<View> {
           if (a === "audio") audioDialog();
           if (a === "night") { prefs.night = !prefs.night; savePrefs(); pagesEl.classList.toggle("night", prefs.night); }
           if (a === "pomodoro") location.hash = "#/pomodoro";
+          if (a === "ruler" || a === "protractor") { guide.kind = guide.kind === a ? null : a; guide.cx = innerWidth / 2; guide.cy = innerHeight / 2 + (a === "protractor" ? 60 : 0); guide.a = 0; paintGuide(); }
+          if (a === "ring") { prefs.penRing = prefs.penRing === false; savePrefs(); toast(prefs.penRing ? "Kalem halkası açık" : "Kalem halkası kapalı"); }
           if (a === "snap") { prefs.snap = prefs.snap === false; savePrefs(); toast(prefs.snap ? "Şekil düzeltme açık" : "Şekil düzeltme kapalı"); }
           if (a === "history") {
             clearTimeout(saveT); await saveNow();
@@ -852,7 +972,7 @@ export async function viewerView(id: string): Promise<View> {
         x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(bg, 0, 0, W, H); x.drawImage(ic, 0, 0, W, H);
         try { files.set("thumb:" + id, c.toDataURL("image/jpeg", 0.7)); } catch { /* */ }
       };
-      const off = () => { saveThumb(); removeEventListener("scroll", onScroll); removeEventListener("keydown", keys); ro.disconnect(); io?.disconnect(); clearTimeout(saveT); saveNow(); rec?.stop(); removeEventListener("hashchange", off); };
+      const off = () => { saveThumb(); closeRing(); removeEventListener("scroll", onScroll); removeEventListener("keydown", keys); ro.disconnect(); io?.disconnect(); clearTimeout(saveT); saveNow(); rec?.stop(); removeEventListener("hashchange", off); };
       addEventListener("hashchange", off);
     },
   };

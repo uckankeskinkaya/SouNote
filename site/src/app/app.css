@@ -296,3 +296,14 @@ body.full main > * { max-width: none; }
 .accents { display: flex; gap: 8px; }
 .tp-weekly, .doc .tp-weekly { background: repeating-linear-gradient(#fff 0 13px, #AEB6CF 13px 14px); }
 .tp-vocab, .doc .tp-vocab { background: linear-gradient(90deg, #0000 42%, #9AA6D8 42% 43%, #0000 43%), repeating-linear-gradient(#fff 0 9px, #D5D9E3 9px 10px); }
+.guide { position: fixed; left: 0; top: 0; z-index: 25; pointer-events: none; transform-origin: 0 0; width: 0; height: 0; }
+.guide svg { position: absolute; overflow: visible; }
+.guide .gb { fill: rgba(255,255,255,.82); stroke: #1E4BF0; stroke-width: 1.5; } .guide .gt line { stroke: #1A1C2E; stroke-width: 1; opacity: .8; }
+.guide .ga { font: 700 14px system-ui, sans-serif; fill: #1E4BF0; text-anchor: middle; } .guide .gl { font: 10px system-ui, sans-serif; fill: #1A1C2E; text-anchor: middle; } .guide .gdot { fill: #1E4BF0; }
+.guide .gh { position: absolute; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #1E4BF0; color: #fff; display: grid; place-items: center; pointer-events: auto; cursor: grab; touch-action: none; }
+.guide .gh .i { width: 18px; height: 18px; } .guide .gx { background: #475569; }
+.penring { position: fixed; width: 0; height: 0; z-index: 45; }
+.penring button { position: absolute; width: 42px; height: 42px; border-radius: 50%; border: 2px solid #fff; background: var(--surface); color: var(--text); box-shadow: 0 4px 14px rgba(0,0,0,.25); display: grid; place-items: center; cursor: pointer; }
+.penring button.on { outline: 3px solid var(--accent); } .penring .i { width: 20px; height: 20px; }
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.stickers button { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 6px; cursor: pointer; } .stickers img { width: 100%; aspect-ratio: 1; object-fit: contain; }

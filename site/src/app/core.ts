@@ -108,6 +108,14 @@ export function daysLeft(e: Exam): string {
 
 // ---------- simgeler ----------
 const ICONS: Record<string, string> = {
+  lasso: '<path d="M12 4c4.4 0 8 2.2 8 5s-3.6 5-8 5-8-2.2-8-5 3.6-5 8-5z" stroke-dasharray="2.5 2.5"/><path d="M7 13.5c-1 1.5-.5 3.5 1.5 3.5s2 2.5 0 3.5"/>',
+  shape: '<rect x="3.5" y="11" width="9" height="9" rx="1"/><circle cx="16" cy="8" r="4.5"/>',
+  tape: '<rect x="3" y="9" width="18" height="6" rx="1.5"/><path d="M7 9v6M11 9v6M15 9v6"/>',
+  laser: '<path d="M4 20 14 10"/><circle cx="17" cy="7" r="2.5"/><path d="M17 2v1.5M22 7h-1.5M20.5 3.5l-1 1"/>',
+  stamp: '<path d="M9 4h6l-1 7h4l1 4H5l1-4h4z"/><path d="M5 19h14"/>',
+  layers: '<path d="m12 4 8 4.5-8 4.5-8-4.5z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
+  bookmark: '<path d="M7 4h10v16l-5-3.5L7 20z"/>',
   home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
   book: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -246,4 +254,21 @@ export function streak(): number {
   if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
   while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
   return n;
+}
+
+// ---------- tema (Android: sistem/açık/koyu + vurgu rengi) ----------
+export const ACCENTS: [string, string, string, string][] = [
+  ["electric", "Elektrik", "#3346D3", "#8C9BFF"], ["sapphire", "Safir", "#1D5FAF", "#8DB9F2"], ["silver", "Gümüş", "#4B5563", "#B8C0CC"],
+  ["emerald", "Zümrüt", "#0F7A55", "#6FD3A8"], ["rose", "Gül", "#BE1E5A", "#F48FB6"],
+];
+export function applyTheme() {
+  const theme = store.get<"system" | "light" | "dark">("theme", "system");
+  const root = document.documentElement;
+  if (theme === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
+  const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const a = ACCENTS.find((x) => x[0] === store.get("accent", "electric")) ?? ACCENTS[0];
+  const c = dark ? a[3] : a[2];
+  root.style.setProperty("--accent", c);
+  root.style.setProperty("--accentSoft", `color-mix(in srgb, ${c} ${dark ? 22 : 12}%, ${dark ? "#1A1D24" : "#FFFFFF"})`);
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", theme === "system" ? (m.getAttribute("media")?.includes("dark") ? "#111318" : "#F6F6F3") : dark ? "#111318" : "#F6F6F3"));
 }

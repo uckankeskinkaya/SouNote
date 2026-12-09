@@ -1,26 +1,83 @@
-// Belge ekranı: PDF (pdf.js) ya da defter sayfaları + kalemle not (Apple Pencil basıncı), fosforlu, silgi, yazı, geri al/ileri al,
-// yakınlaştırma, notlu PDF dışa aktarma (pdf-lib). Notlar sayfa noktası (pt, sol üst köşe) cinsinden IndexedDB'de (Android InkStore gibi).
+// Belge ekranı: PDF (pdf.js) ya da defter sayfaları + kalemle not (Apple Pencil basıncı), fosforlu, silgi, şekil, lasso, yazı, damga, resim,
+// ezber bandı, lazer, katmanlar, geri al/ileri al, yakınlaştırma, sayfa işlemleri, yer imleri, PDF'te arama, gece okuma, ses kaydı,
+// notlu PDF dışa aktarma (pdf-lib). Notlar sayfa noktası (pt, sol üst köşe) cinsinden IndexedDB'de (Android InkStore gibi).
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { esc, files, header, icon, markActive, store, toast } from "./core";
 import { docs, Template, touchDoc } from "./library";
 import type { View } from "./main";
 
-type Tool = "pen" | "hl" | "eraser" | "text" | "hand";
-interface Stroke { t: "pen" | "hl"; c: string; w: number; pts: number[] }
-interface TextBox { x: number; y: number; s: number; c: string; text: string }
-interface Ink { pages: Record<number, Stroke[]>; texts: Record<number, TextBox[]> }
+type Tool = "pen" | "hl" | "eraser" | "shape" | "lasso" | "text" | "stamp" | "tape" | "laser" | "hand";
+type ShapeKind = "line" | "arrow" | "rect" | "ellipse" | "triangle";
+interface Stroke { t: "pen" | "hl" | "tape"; c: string; w: number; pts: number[]; l?: number; open?: boolean; k?: "ball" | "pencil" }
+type PenType = "fountain" | "ball" | "pencil";
+const PEN_TYPES: [PenType, string][] = [["fountain", "Dolma"], ["ball", "Tükenmez"], ["pencil", "Kurşun"]];
+interface TextBox { x: number; y: number; s: number; c: string; text: string; stamp?: boolean }
+interface Img { x: number; y: number; w: number; h: number; src: string }
+interface Layer { name: string; hidden: boolean }
+interface Ink { pages: Record<number, Stroke[]>; texts: Record<number, TextBox[]>; images: Record<number, Img[]>; layers: Layer[]; active: number; bookmarks: number[] }
 interface PageSize { w: number; h: number }
+interface Sel { page: number; strokes: Stroke[]; texts: TextBox[]; images: Img[] }
 
 const COLORS = ["#17181B", "#1E4BF0", "#C2410C", "#15803D", "#7C3AED", "#BE185D"];
 const HL_COLORS = ["#FACC15", "#4ADE80", "#60A5FA", "#F472B6"];
+const TAPE_COLORS = ["#F59E0B", "#38BDF8", "#A78BFA", "#F472B6"];
+const STAMPS = ["✓", "✗", "★", "!", "?", "♥", "→", "①", "②", "③"];
+const SHAPES: [ShapeKind, string][] = [["line", "Çizgi"], ["arrow", "Ok"], ["rect", "Dikdörtgen"], ["ellipse", "Elips"], ["triangle", "Üçgen"]];
+const TOOLS: [Tool, string, string][] = [["pen", "Kalem", "pen"], ["hl", "Fosforlu", "highlighter"], ["eraser", "Silgi", "eraser"], ["shape", "Şekil", "shape"], ["lasso", "Lasso", "lasso"],
+  ["text", "Yazı", "text"], ["stamp", "Damga", "stamp"], ["tape", "Ezber bandı", "tape"], ["laser", "Lazer", "laser"], ["hand", "Kaydır", "hand"]];
 const A4 = { w: 595, h: 842 };
+/** Damga yolları (0..1 kare, y aşağı; pdf-lib drawSvgPath ölçekler). [yol, dolu mu] */
+const STAMP_PATHS: Record<string, [string, boolean]> = {
+  "✓": ["M 0.1 0.55 L 0.38 0.85 L 0.92 0.15", false],
+  "✗": ["M 0.15 0.15 L 0.85 0.85 M 0.85 0.15 L 0.15 0.85", false],
+  "→": ["M 0.08 0.5 L 0.9 0.5 M 0.6 0.2 L 0.9 0.5 L 0.6 0.8", false],
+  "★": [(() => { let d = ""; for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.2 : 0.5, a = -Math.PI / 2 + (i * Math.PI) / 5; d += `${i ? "L" : "M"} ${(0.5 + r * Math.cos(a)).toFixed(3)} ${(0.53 + r * Math.sin(a)).toFixed(3)} `; } return d + "Z"; })(), true],
+  "♥": ["M 0.5 0.88 C 0.1 0.6 0.02 0.42 0.08 0.27 C 0.16 0.08 0.42 0.1 0.5 0.3 C 0.58 0.1 0.84 0.08 0.92 0.27 C 0.98 0.42 0.9 0.6 0.5 0.88 Z", true],
+};
+const MAX_LAYERS = 5;
+
+/** Basit şekli nokta listesine çevirir (x, y, basınç üçlüleri). */
+export function shapePoints(kind: ShapeKind, x0: number, y0: number, x1: number, y1: number): number[] {
+  const P: number[] = [];
+  // kenarları sık noktalarla çiz: kalem yumuşatması köşeleri yuvarlamasın
+  const add = (x: number, y: number) => {
+    const n = P.length;
+    if (n && kind !== "ellipse") { const px = P[n - 3], py = P[n - 2]; const k = Math.ceil(Math.hypot(x - px, y - py) / 3); for (let i = 1; i < k; i++) P.push(px + ((x - px) * i) / k, py + ((y - py) * i) / k, 0.5); }
+    P.push(x, y, 0.5);
+  };
+  if (kind === "line") { add(x0, y0); add(x1, y1); }
+  else if (kind === "arrow") {
+    const a = Math.atan2(y1 - y0, x1 - x0), L = Math.min(18, Math.hypot(x1 - x0, y1 - y0) * 0.35);
+    add(x0, y0); add(x1, y1); add(x1 - L * Math.cos(a - 0.45), y1 - L * Math.sin(a - 0.45)); add(x1, y1); add(x1 - L * Math.cos(a + 0.45), y1 - L * Math.sin(a + 0.45));
+  } else if (kind === "rect") { add(x0, y0); add(x1, y0); add(x1, y1); add(x0, y1); add(x0, y0); }
+  else if (kind === "triangle") { add((x0 + x1) / 2, y0); add(x1, y1); add(x0, y1); add((x0 + x1) / 2, y0); }
+  else { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2; for (let i = 0; i <= 48; i++) add(cx + rx * Math.cos((i / 48) * Math.PI * 2), cy + ry * Math.sin((i / 48) * Math.PI * 2)); }
+  return P;
+}
+export function pointInPoly(x: number, y: number, poly: number[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+    const xi = poly[i], yi = poly[i + 1], xj = poly[j], yj = poly[j + 1];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+const segDist = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+};
+const textW = (t: TextBox) => t.s * Math.max(1, ...t.text.split("\n").map((l) => l.length)) * (t.stamp ? 1 : 0.55);
+const textH = (t: TextBox) => t.s * 1.3 * t.text.split("\n").length;
 
 export async function viewerView(id: string): Promise<View> {
   const doc = docs().find((d) => d.id === id && !d.deleted);
   if (!doc) return { html: `${header("Belge bulunamadı", "", "#/kutuphane")}` };
   touchDoc(id);
-  const ink: Ink = (await files.get<Ink>("ink:" + id)) ?? { pages: {}, texts: {} };
-  ink.pages ??= {}; ink.texts ??= {};
+  const ink = ((await files.get<Ink>("ink:" + id)) ?? {}) as Ink;
+  ink.pages ??= {}; ink.texts ??= {}; ink.images ??= {}; ink.bookmarks ??= [];
+  if (!ink.layers?.length) ink.layers = [{ name: "Katman 1", hidden: false }];
+  ink.active = Math.min(ink.active ?? 0, ink.layers.length - 1);
   let pdf: any = null;
   let sizes: PageSize[] = [];
   if (doc.type === "pdf") {
@@ -34,40 +91,50 @@ export async function viewerView(id: string): Promise<View> {
     const s = doc.landscape ? { w: A4.h, h: A4.w } : A4;
     sizes = Array.from({ length: doc.pages ?? 1 }, () => ({ ...s }));
   }
-  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], width: 1.6, finger: false });
+  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType });
+  prefs.tape ??= TAPE_COLORS[0]; prefs.penType ??= "fountain"; prefs.spread ??= false; prefs.shape ??= "rect"; prefs.stamp ??= STAMPS[0];
+  if (!TOOLS.some(([t]) => t === prefs.tool)) prefs.tool = "pen";
+  const startPage = Math.min(sizes.length - 1, store.get<Record<string, number>>("lastPage", {})[id] ?? 0);
   return {
     full: true,
     html: `<div class="vbar">
       <a class="iconbtn" href="#/kutuphane" aria-label="Geri">${icon("back")}</a>
-      <div class="vtitle">${esc(doc.title)}<span id="pg"></span></div>
+      <div class="vtitle">${esc(doc.title)}<span id="pg"></span></div><span class="recdot" id="recdot" hidden>● Kayıt</span>
       <div class="tools">
-        ${(["pen", "hl", "eraser", "text", "hand"] as Tool[]).map((t) => `<button class="tool" data-tool="${t}" aria-label="${{ pen: "Kalem", hl: "Fosforlu", eraser: "Silgi", text: "Yazı", hand: "Kaydır" }[t]}">${icon({ pen: "pen", hl: "highlighter", eraser: "eraser", text: "text", hand: "hand" }[t])}</button>`).join("")}
-        <span class="sep"></span>
+        ${TOOLS.map(([t, label, ic]) => `<button class="tool" data-tool="${t}" aria-label="${label}" title="${label}">${icon(ic)}</button>`).join("")}
+      </div><div class="vact">
         <button class="tool" id="undo" aria-label="Geri al">${icon("undo")}</button><button class="tool" id="redo" aria-label="İleri al">${icon("redo")}</button>
         <button class="tool" id="menu" aria-label="Menü">${icon("more")}</button>
       </div></div>
     <div class="vsub" id="sub"></div>
-    <div class="pages" id="pages">${sizes.map((_, i) => `<div class="page" data-p="${i}"><canvas class="bg"></canvas><canvas class="ink"></canvas></div>`).join("")}</div>
+    <div class="pages ${prefs.night ? "night" : ""}" id="pages" style="--paper:${doc.paper ?? "#fff"}">${sizes.map((_, i) => `<div class="page" data-p="${i}"><canvas class="bg"></canvas><canvas class="ink"></canvas></div>`).join("")}</div>
     ${doc.type === "notebook" ? `<div class="center"><button class="btn ghost" id="addpage">${icon("plus")}Sayfa ekle</button></div>` : ""}
+    <input type="file" id="imgfile" accept="image/*" hidden>
     <div class="zoom"><button id="zout" aria-label="Uzaklaş">−</button><span id="zv">100%</span><button id="zin" aria-label="Yakınlaş">+</button></div>`,
     mount(root) {
       const pagesEl = root.querySelector<HTMLElement>("#pages")!;
       const pageEls = () => [...pagesEl.querySelectorAll<HTMLElement>(".page")];
       let zoom = 1;
       let tool: Tool = prefs.tool;
+      let sel: Sel | null = null;
       const undo: { p: number; before: string }[] = [], redo: { p: number; before: string }[] = [];
-      const snap = (p: number) => JSON.stringify({ s: ink.pages[p] ?? [], t: ink.texts[p] ?? [] });
-      const restore = (p: number, s: string) => { const o = JSON.parse(s); ink.pages[p] = o.s; ink.texts[p] = o.t; };
+      const snap = (p: number) => JSON.stringify({ s: ink.pages[p] ?? [], t: ink.texts[p] ?? [], i: ink.images[p] ?? [] });
+      const restore = (p: number, s: string) => { const o = JSON.parse(s); ink.pages[p] = o.s; ink.texts[p] = o.t; ink.images[p] = o.i ?? []; };
       let saveT: ReturnType<typeof setTimeout>;
-      const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { files.set("ink:" + id, ink); markActive(); }, 400); };
+      const saveNow = () => files.set("ink:" + id, ink);
+      const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { saveNow(); markActive(); }, 400); };
       const record = (p: number) => { undo.push({ p, before: snap(p) }); if (undo.length > 100) undo.shift(); redo.length = 0; };
       const savePrefs = () => store.set("pen", prefs);
+      const visible = (st: Stroke) => !ink.layers[st.l ?? 0]?.hidden;
+      const onActive = (st: Stroke) => (st.l ?? 0) === ink.active;
 
       // ---------- yerleşim ----------
-      const baseScale = () => Math.min(pagesEl.clientWidth - 16, 1100) / Math.max(...sizes.map((s) => s.w));
+      const spreadOn = () => prefs.spread && pagesEl.clientWidth >= 900 && sizes.length > 1;
+      const baseScale = () => (spreadOn() ? (pagesEl.clientWidth - 36) / 2 : Math.min(pagesEl.clientWidth - 16, 1100)) / Math.max(...sizes.map((s) => s.w));
       const scale = () => baseScale() * zoom;
       const rendered = new Map<number, number>(); // sayfa → çizildiği ölçek
       function layout() {
+        pagesEl.classList.toggle("spread", spreadOn());
         const s = scale();
         pageEls().forEach((el, i) => {
           const { w, h } = sizes[i];
@@ -98,7 +165,7 @@ export async function viewerView(id: string): Promise<View> {
           c.width = W; c.height = H; c.getContext("2d")!.drawImage(off, 0, 0);
         } else {
           c.width = W; c.height = H;
-          drawTemplate(c.getContext("2d")!, doc!.template ?? "lined", sizes[i], s * dpr);
+          drawTemplate(c.getContext("2d")!, doc!.template ?? "lined", sizes[i], s * dpr, doc!.paper);
         }
       }
       let io: IntersectionObserver | null = null;
@@ -108,23 +175,41 @@ export async function viewerView(id: string): Promise<View> {
         pageEls().forEach((el) => io!.observe(el));
       }
       const pg = root.querySelector<HTMLElement>("#pg")!;
+      const currentPage = () => { const mid = innerHeight / 2; const i = pageEls().findIndex((el) => { const r = el.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }); return Math.max(0, i); };
+      let lastSaved = -1;
       const onScroll = () => {
-        const mid = innerHeight / 2;
-        const i = pageEls().findIndex((el) => { const r = el.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; });
-        if (i >= 0) pg.textContent = ` · ${i + 1}/${sizes.length}`;
+        const i = currentPage();
+        pg.textContent = ` · ${i + 1}/${sizes.length}${ink.bookmarks.includes(i) ? " ★" : ""}`;
+        if (i !== lastSaved) { lastSaved = i; const lp = store.get<Record<string, number>>("lastPage", {}); lp[id] = i; store.set("lastPage", lp); }
       };
       addEventListener("scroll", onScroll, { passive: true });
+      const goPage = (i: number) => { pageEls()[Math.max(0, Math.min(sizes.length - 1, i))]?.scrollIntoView({ block: "start" }); scrollBy(0, -110); onScroll(); };
 
       // ---------- çizim ----------
+      const imgCache = new Map<string, HTMLImageElement>();
       function drawStroke(ctx: CanvasRenderingContext2D, st: Stroke, k: number) {
         const p = st.pts; if (p.length < 3) return;
         ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = st.c;
+        if (st.t === "tape") {
+          const n = p.length;
+          ctx.lineCap = "butt"; ctx.lineWidth = st.w * k;
+          ctx.globalAlpha = st.open ? 0.25 : 1;
+          ctx.beginPath(); ctx.moveTo(p[0] * k, p[1] * k); ctx.lineTo(p[n - 3] * k, p[n - 2] * k); ctx.stroke();
+          ctx.globalAlpha = 1; return;
+        }
         if (st.t === "hl") {
           ctx.globalAlpha = 0.35; ctx.lineWidth = st.w * k; ctx.beginPath(); ctx.moveTo(p[0] * k, p[1] * k);
           for (let i = 3; i < p.length; i += 3) ctx.lineTo(p[i] * k, p[i + 1] * k);
           ctx.stroke(); ctx.globalAlpha = 1; return;
         }
-        if (p.length === 3) { ctx.fillStyle = st.c; ctx.beginPath(); ctx.arc(p[0] * k, p[1] * k, (st.w * k * (0.55 + 0.9 * p[2])) / 2, 0, 7); ctx.fill(); return; }
+        if (st.k === "pencil") ctx.globalAlpha = 0.72;
+        if (p.length === 3) { ctx.fillStyle = st.c; ctx.beginPath(); ctx.arc(p[0] * k, p[1] * k, (st.w * k * (0.55 + 0.9 * p[2])) / 2, 0, 7); ctx.fill(); ctx.globalAlpha = 1; return; }
+        let flat = true; for (let i = 5; i < p.length; i += 3) if (p[i] !== p[2]) { flat = false; break; }
+        if (flat) { // sabit basınç (tükenmez, şekil): tek parça yol, boncuklanmaz
+          ctx.lineWidth = Math.max(0.6, st.w * k * (0.55 + 0.9 * p[2])); ctx.beginPath(); ctx.moveTo(p[0] * k, p[1] * k);
+          for (let i = 3; i < p.length - 3; i += 3) ctx.quadraticCurveTo(p[i] * k, p[i + 1] * k, ((p[i] + p[i + 3]) / 2) * k, ((p[i + 1] + p[i + 4]) / 2) * k);
+          ctx.lineTo(p[p.length - 3] * k, p[p.length - 2] * k); ctx.stroke(); ctx.globalAlpha = 1; return;
+        }
         for (let i = 3; i < p.length; i += 3) {
           const x0 = p[i - 3], y0 = p[i - 2], x1 = p[i], y1 = p[i + 1];
           const pr = (p[i - 1] + p[i + 2]) / 2;
@@ -135,73 +220,210 @@ export async function viewerView(id: string): Promise<View> {
           ctx.stroke();
         }
         const n = p.length; ctx.beginPath(); ctx.moveTo(((p[n - 6] + p[n - 3]) / 2) * k, ((p[n - 5] + p[n - 2]) / 2) * k); ctx.lineTo(p[n - 3] * k, p[n - 2] * k); ctx.stroke();
+        ctx.globalAlpha = 1;
       }
+      let lassoPoly: { page: number; pts: number[] } | null = null;
+      let laser: { page: number; pts: { x: number; y: number; t: number }[] } | null = null;
       function drawInk(i: number, live?: Stroke) {
         const c = pageEls()[i]?.querySelector<HTMLCanvasElement>(".ink"); if (!c) return;
         const ctx = c.getContext("2d")!; ctx.clearRect(0, 0, c.width, c.height);
         const k = c.width / sizes[i].w;
-        const all = [...(ink.pages[i] ?? []), ...(live ? [live] : [])];
-        for (const st of all.filter((s) => s.t === "hl")) drawStroke(ctx, st, k);
-        for (const st of all.filter((s) => s.t === "pen")) drawStroke(ctx, st, k);
+        for (const im of ink.images[i] ?? []) {
+          let el = imgCache.get(im.src);
+          if (!el) { el = new Image(); el.onload = () => drawInk(i); el.src = im.src; imgCache.set(im.src, el); }
+          if (el.complete && el.naturalWidth) ctx.drawImage(el, im.x * k, im.y * k, im.w * k, im.h * k);
+        }
+        const all = [...(ink.pages[i] ?? []).filter(visible), ...(live ? [live] : [])];
+        for (const t of ["hl", "pen", "tape"] as const) for (const st of all.filter((s) => s.t === t)) drawStroke(ctx, st, k);
         for (const tb of ink.texts[i] ?? []) {
-          ctx.fillStyle = tb.c; ctx.font = `${tb.s * k}px system-ui, sans-serif`; ctx.textBaseline = "top";
+          ctx.fillStyle = tb.c; ctx.font = `${tb.stamp ? "700 " : ""}${tb.s * k}px system-ui, sans-serif`; ctx.textBaseline = "top";
           tb.text.split("\n").forEach((l, j) => ctx.fillText(l, tb.x * k, (tb.y + j * tb.s * 1.25) * k));
         }
+        if (lassoPoly?.page === i && lassoPoly.pts.length > 2) {
+          ctx.setLineDash([6, 5]); ctx.strokeStyle = "#3346D3"; ctx.lineWidth = 1.5; ctx.beginPath();
+          ctx.moveTo(lassoPoly.pts[0] * k, lassoPoly.pts[1] * k); for (let j = 2; j < lassoPoly.pts.length; j += 2) ctx.lineTo(lassoPoly.pts[j] * k, lassoPoly.pts[j + 1] * k);
+          ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+        }
+        if (sel?.page === i) {
+          const b = selBox();
+          if (b) {
+            ctx.setLineDash([6, 5]); ctx.strokeStyle = "#3346D3"; ctx.lineWidth = 1.5; ctx.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); ctx.setLineDash([]);
+            ctx.fillStyle = "#3346D3"; ctx.beginPath(); ctx.arc((b.x + b.w) * k, (b.y + b.h) * k, 7, 0, 7); ctx.fill();
+          }
+        }
+        if (laser?.page === i) {
+          const now = performance.now(); const pts = laser.pts.filter((p) => now - p.t < 900);
+          ctx.lineCap = "round"; ctx.lineJoin = "round";
+          for (let j = 1; j < pts.length; j++) {
+            const a = 1 - (now - pts[j].t) / 900;
+            ctx.strokeStyle = `rgba(239,68,68,${a})`; ctx.shadowColor = "rgba(239,68,68,.9)"; ctx.shadowBlur = 10; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(pts[j - 1].x * k, pts[j - 1].y * k); ctx.lineTo(pts[j].x * k, pts[j].y * k); ctx.stroke();
+          }
+          ctx.shadowBlur = 0;
+        }
+      }
+      let laserRaf = 0;
+      const laserLoop = () => {
+        if (!laser || !root.isConnected) { laserRaf = 0; return; }
+        drawInk(laser.page);
+        if (laser.pts.every((p) => performance.now() - p.t > 900) && !laserDown) { const pgn = laser.page; laser = null; drawInk(pgn); laserRaf = 0; return; }
+        laserRaf = requestAnimationFrame(laserLoop);
+      };
+      let laserDown = false;
+
+      // ---------- seçim (lasso) ----------
+      function selBox() {
+        if (!sel) return null;
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        const grow = (x: number, y: number, pad = 0) => { x0 = Math.min(x0, x - pad); y0 = Math.min(y0, y - pad); x1 = Math.max(x1, x + pad); y1 = Math.max(y1, y + pad); };
+        for (const st of sel.strokes) for (let j = 0; j < st.pts.length; j += 3) grow(st.pts[j], st.pts[j + 1], st.w / 2);
+        for (const t of sel.texts) { grow(t.x, t.y); grow(t.x + textW(t), t.y + textH(t)); }
+        for (const im of sel.images) { grow(im.x, im.y); grow(im.x + im.w, im.y + im.h); }
+        return isFinite(x0) ? { x: x0 - 4, y: y0 - 4, w: x1 - x0 + 8, h: y1 - y0 + 8 } : null;
+      }
+      function selectIn(page: number, poly: number[]) {
+        const strokes = (ink.pages[page] ?? []).filter((st) => visible(st) && onActive(st) && (() => { let n = 0, inn = 0; for (let j = 0; j < st.pts.length; j += 3) { n++; if (pointInPoly(st.pts[j], st.pts[j + 1], poly)) inn++; } return inn / n > 0.5; })());
+        const texts = (ink.texts[page] ?? []).filter((t) => pointInPoly(t.x + textW(t) / 2, t.y + textH(t) / 2, poly));
+        const images = (ink.images[page] ?? []).filter((im) => pointInPoly(im.x + im.w / 2, im.y + im.h / 2, poly));
+        sel = strokes.length + texts.length + images.length ? { page, strokes, texts, images } : null;
+        paintTools();
+      }
+      function transformSel(fn: (x: number, y: number) => [number, number], sw = 1) {
+        if (!sel) return;
+        for (const st of sel.strokes) { for (let j = 0; j < st.pts.length; j += 3) { const [x, y] = fn(st.pts[j], st.pts[j + 1]); st.pts[j] = x; st.pts[j + 1] = y; } st.w *= sw; }
+        for (const t of sel.texts) { const [x, y] = fn(t.x, t.y); t.x = x; t.y = y; t.s *= sw; }
+        for (const im of sel.images) { const [x, y] = fn(im.x, im.y); im.x = x; im.y = y; im.w *= sw; im.h *= sw; }
+      }
+      function selAction(a: string) {
+        if (!sel) return;
+        const p = sel.page; record(p);
+        if (a === "del") {
+          ink.pages[p] = (ink.pages[p] ?? []).filter((s) => !sel!.strokes.includes(s));
+          ink.texts[p] = (ink.texts[p] ?? []).filter((t) => !sel!.texts.includes(t));
+          ink.images[p] = (ink.images[p] ?? []).filter((im) => !sel!.images.includes(im));
+          sel = null;
+        } else if (a === "dup") {
+          const c = JSON.parse(JSON.stringify({ s: sel.strokes, t: sel.texts, i: sel.images }));
+          sel = { page: p, strokes: c.s, texts: c.t, images: c.i };
+          transformSel((x, y) => [x + 16, y + 16]);
+          (ink.pages[p] ??= []).push(...sel.strokes); (ink.texts[p] ??= []).push(...sel.texts); (ink.images[p] ??= []).push(...sel.images);
+        } else if (a === "color") { for (const st of sel.strokes) if (st.t === "pen") st.c = prefs.color; for (const t of sel.texts) t.c = prefs.color; }
+        else if (a === "card") {
+          const text = sel.texts.map((t) => t.text).join(" ").trim();
+          store.set("cardSource", text || `${doc!.title}, s. ${p + 1}`);
+          location.hash = "#/kartlar"; return;
+        } else if (a === "done") { undo.pop(); sel = null; }
+        drawInk(p); save(); paintTools();
       }
 
       // ---------- girdi ----------
-      const pointers = new Map<number, { x: number; y: number }>();
+      const pointers = new Map<number, { x: number; y: number; sx: number; sy: number; page: number; el: HTMLElement; e: PointerEvent }>();
       let penDown = false; let pinch: { d: number; z: number } | null = null;
-      let cur: { page: number; st: Stroke } | null = null;
+      let cur: { page: number; st: Stroke; x0: number; y0: number; x1?: number; y1?: number } | null = null;
+      let drag: { page: number; mode: "move" | "scale"; x: number; y: number; box: { x: number; y: number; w: number; h: number } } | null = null;
       const toPt = (el: HTMLElement, e: PointerEvent, page: number) => { const r = el.getBoundingClientRect(); const k = r.width / sizes[page].w; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
       const capture = (el: HTMLElement, e: PointerEvent) => { try { el.setPointerCapture(e.pointerId); } catch { /* bazı tarayıcılarda yakalanamaz */ } };
       const draws = (e: PointerEvent) => tool !== "hand" && (e.pointerType === "pen" || e.pointerType === "mouse" || (e.pointerType === "touch" && prefs.finger));
       function erase(page: number, x: number, y: number) {
         const r = 9 / zoom; const list = ink.pages[page] ?? [];
-        const keep = list.filter((st) => { for (let i = 0; i < st.pts.length; i += 3) if (Math.hypot(st.pts[i] - x, st.pts[i + 1] - y) < r + st.w) return false; return true; });
-        const tkeep = (ink.texts[page] ?? []).filter((t) => !(x >= t.x && x <= t.x + t.s * t.text.length * 0.55 && y >= t.y && y <= t.y + t.s * 1.3 * t.text.split("\n").length));
-        if (keep.length !== list.length || tkeep.length !== (ink.texts[page] ?? []).length) { ink.pages[page] = keep; ink.texts[page] = tkeep; drawInk(page); save(); }
+        const keep = list.filter((st) => { if (!onActive(st) || !visible(st)) return true; for (let i = 0; i < st.pts.length; i += 3) if (Math.hypot(st.pts[i] - x, st.pts[i + 1] - y) < r + st.w / 2) return false; if (st.t === "tape") { const n = st.pts.length; if (segDist(x, y, st.pts[0], st.pts[1], st.pts[n - 3], st.pts[n - 2]) < st.w / 2 + r) return false; } return true; });
+        const tkeep = (ink.texts[page] ?? []).filter((t) => !(x >= t.x && x <= t.x + textW(t) && y >= t.y && y <= t.y + textH(t)));
+        const ikeep = (ink.images[page] ?? []).filter((im) => !(x >= im.x && x <= im.x + im.w && y >= im.y && y <= im.y + im.h));
+        if (keep.length !== list.length || tkeep.length !== (ink.texts[page] ?? []).length || ikeep.length !== (ink.images[page] ?? []).length) { ink.pages[page] = keep; ink.texts[page] = tkeep; ink.images[page] = ikeep; drawInk(page); save(); }
+      }
+      /** Ezber bandına dokununca açar/kapatır (Android: parmakla dokun). */
+      function toggleTape(page: number, x: number, y: number): boolean {
+        const t = [...(ink.pages[page] ?? [])].reverse().find((st) => st.t === "tape" && visible(st) && segDist(x, y, st.pts[0], st.pts[1], st.pts[st.pts.length - 3], st.pts[st.pts.length - 2]) < st.w / 2 + 3);
+        if (!t) return false;
+        t.open = !t.open; drawInk(page); save(); return true;
       }
       pageEls().forEach((el, page) => {
         el.addEventListener("pointerdown", (e) => {
           if (e.pointerType === "touch" && penDown) return; // avuç içi
-          if (!draws(e)) { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); capture(el, e); return; }
+          if (!draws(e)) { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, page, el, e }); capture(el, e); return; }
           e.preventDefault(); capture(el, e);
           const [x, y] = toPt(el, e, page);
           if (tool === "text") { addText(page, x, y); return; }
+          if (tool === "stamp") { record(page); (ink.texts[page] ??= []).push({ x: x - 12, y: y - 14, s: 26, c: prefs.color, text: prefs.stamp, stamp: true }); drawInk(page); save(); return; }
+          if (tool === "laser") { laserDown = true; laser = { page, pts: [{ x, y, t: performance.now() }] }; if (!laserRaf) laserRaf = requestAnimationFrame(laserLoop); return; }
+          if (tool === "lasso") {
+            const b = sel?.page === page ? selBox() : null;
+            if (b && Math.hypot(x - (b.x + b.w), y - (b.y + b.h)) < 14 / zoom) { record(page); drag = { page, mode: "scale", x, y, box: b }; return; }
+            if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { record(page); drag = { page, mode: "move", x, y, box: b }; return; }
+            if (sel) { const sp = sel.page; sel = null; drawInk(sp); }
+            lassoPoly = { page, pts: [x, y] }; return;
+          }
+          if (tool === "tape" && toggleTape(page, x, y)) return;
+          if (tool !== "eraser" && ink.layers[ink.active].hidden) { ink.layers[ink.active].hidden = false; save(); sizes.forEach((_, q) => drawInk(q)); toast(`"${ink.layers[ink.active].name}" gizliydi, gösterildi`); }
           record(page);
-          if (tool === "eraser") { penDown = true; cur = { page, st: { t: "pen", c: "", w: 0, pts: [] } }; erase(page, x, y); return; }
+          if (tool === "eraser") { penDown = true; cur = { page, st: { t: "pen", c: "", w: 0, pts: [] }, x0: x, y0: y }; erase(page, x, y); return; }
           penDown = e.pointerType === "pen";
-          const pr = e.pointerType === "pen" ? e.pressure || 0.5 : 0.5;
-          cur = { page, st: tool === "hl" ? { t: "hl", c: prefs.hl, w: 12, pts: [x, y, pr] } : { t: "pen", c: prefs.color, w: prefs.width, pts: [x, y, pr] } };
+          const pr = e.pointerType === "pen" && prefs.penType !== "ball" ? e.pressure || 0.5 : 0.5;
+          const l = ink.active;
+          const pk = prefs.penType === "fountain" ? undefined : prefs.penType;
+          const st: Stroke = tool === "hl" ? { t: "hl", c: prefs.hl, w: 12, pts: [x, y, pr], l }
+            : tool === "tape" ? { t: "tape", c: prefs.tape, w: 16, pts: [x, y, 0.5, x, y, 0.5], l }
+            : tool === "shape" ? { t: "pen", c: prefs.color, w: prefs.width, pts: shapePoints(prefs.shape, x, y, x, y), l }
+            : { t: "pen", c: prefs.color, w: prefs.width, pts: [x, y, pr], l, ...(pk ? { k: pk } : {}) };
+          cur = { page, st, x0: x, y0: y };
           drawInk(page, cur.st);
         });
         el.addEventListener("pointermove", (e) => {
           if (pointers.has(e.pointerId)) { panOrPinch(e); return; }
+          if (laserDown && laser?.page === page) { const [x, y] = toPt(el, e, page); laser.pts.push({ x, y, t: performance.now() }); return; }
+          if (lassoPoly?.page === page) { const [x, y] = toPt(el, e, page); lassoPoly.pts.push(x, y); drawInk(page); return; }
+          if (drag?.page === page) {
+            const [x, y] = toPt(el, e, page);
+            if (drag.mode === "move") { const dx = x - drag.x, dy = y - drag.y; transformSel((px, py) => [px + dx, py + dy]); drag.x = x; drag.y = y; }
+            else {
+              const b = drag.box; const f = Math.max(0.2, Math.min((x - b.x) / Math.max(1, drag.x - b.x), (y - b.y) / Math.max(1, drag.y - b.y)));
+              transformSel((px, py) => [b.x + (px - b.x) * f, b.y + (py - b.y) * f], f); drag.x = b.x + (drag.x - b.x) * f; drag.y = b.y + (drag.y - b.y) * f; drag.box = selBox()!;
+            }
+            drawInk(page); return;
+          }
           if (!cur || cur.page !== page) return;
           e.preventDefault();
           const co: PointerEvent[] = (e as any).getCoalescedEvents?.() ?? [];
           const evs = co.length ? co : [e];
+          if (tool === "shape" || tool === "tape") {
+            const [x, y] = toPt(el, e, page);
+            cur.x1 = x; cur.y1 = y;
+            cur.st.pts = tool === "tape" ? [cur.x0, cur.y0, 0.5, x, y, 0.5] : shapePoints(prefs.shape, cur.x0, cur.y0, x, y);
+            drawInk(page, cur.st); return;
+          }
           for (const ev of evs) {
             const [x, y] = toPt(el, ev, page);
             if (tool === "eraser") { erase(page, x, y); continue; }
             const p = cur.st.pts, n = p.length;
             if (Math.hypot(p[n - 3] - x, p[n - 2] - y) < 0.6 / zoom) continue;
-            p.push(x, y, ev.pointerType === "pen" ? ev.pressure || 0.5 : 0.5);
+            p.push(x, y, ev.pointerType === "pen" && cur.st.k !== "ball" ? ev.pressure || 0.5 : 0.5);
           }
           if (tool !== "eraser") drawInk(page, cur.st);
         });
         const end = (e: PointerEvent) => {
-          if (pointers.delete(e.pointerId)) { if (pointers.size < 2 && pinch) { pinch = null; layout(); } return; }
+          const pt = pointers.get(e.pointerId);
+          if (pt) {
+            pointers.delete(e.pointerId);
+            // parmakla kısa dokunuş: ezber bandını aç/kapat
+            if (!pinch && pointers.size === 0 && e.type === "pointerup" && Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) < 8) { const [x, y] = toPt(pt.el, e, pt.page); toggleTape(pt.page, x, y); }
+            if (pointers.size < 2 && pinch) { pinch = null; layout(); }
+            return;
+          }
+          if (laserDown) { laserDown = false; return; }
+          if (lassoPoly?.page === page) { const poly = lassoPoly.pts; lassoPoly = null; if (poly.length >= 6) selectIn(page, poly); drawInk(page); return; }
+          if (drag?.page === page) { drag = null; drawInk(page); save(); return; }
           if (!cur || cur.page !== page) return;
-          if (tool !== "eraser" && cur.st.pts.length >= 3) { (ink.pages[page] ??= []).push(cur.st); save(); }
+          const st = cur.st;
+          const tiny = (tool === "shape" || tool === "tape") && Math.hypot((cur.x1 ?? cur.x0) - cur.x0, (cur.y1 ?? cur.y0) - cur.y0) < 3;
+          if (tool !== "eraser" && st.pts.length >= 3 && !tiny) { (ink.pages[page] ??= []).push(st); save(); }
+          else if (tiny) undo.pop();
           cur = null; penDown = false; drawInk(page);
         };
         el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
       });
       function panOrPinch(e: PointerEvent) {
         const prev = pointers.get(e.pointerId)!;
-        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        pointers.set(e.pointerId, { ...prev, x: e.clientX, y: e.clientY });
         if (pointers.size === 1) { scrollBy(-(e.clientX - prev.x), -(e.clientY - prev.y)); pagesEl.scrollLeft -= e.clientX - prev.x; return; }
         const [a, b] = [...pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -209,10 +431,9 @@ export async function viewerView(id: string): Promise<View> {
         const nz = Math.max(0.5, Math.min(4, (pinch.z * d) / pinch.d));
         pagesEl.style.setProperty("--pz", String(nz / zoom));
         pagesEl.classList.add("pinching");
-        setZoomLater(nz);
+        pendingZoom = nz;
       }
       let pendingZoom = 0;
-      function setZoomLater(z: number) { pendingZoom = z; }
       const applyZoom = (z: number) => { const yRatio = scrollY / Math.max(1, document.body.scrollHeight); zoom = z; pagesEl.classList.remove("pinching"); pagesEl.style.removeProperty("--pz"); layout(); scrollTo(0, yRatio * document.body.scrollHeight); };
       pagesEl.addEventListener("pointerup", () => { if (pendingZoom && pointers.size < 2) { const z = pendingZoom; pendingZoom = 0; applyZoom(z); } });
       root.querySelector("#zin")!.addEventListener("click", () => applyZoom(Math.min(4, zoom * 1.25)));
@@ -220,7 +441,7 @@ export async function viewerView(id: string): Promise<View> {
 
       function addText(page: number, x: number, y: number) {
         const list = (ink.texts[page] ??= []);
-        const hit = list.findIndex((t) => x >= t.x - 4 && x <= t.x + t.s * Math.max(...t.text.split("\n").map((l) => l.length)) * 0.55 && y >= t.y - 4 && y <= t.y + t.s * 1.3 * t.text.split("\n").length);
+        const hit = list.findIndex((t) => !t.stamp && x >= t.x - 4 && x <= t.x + textW(t) && y >= t.y - 4 && y <= t.y + textH(t));
         const old = hit >= 0 ? list[hit].text : "";
         const text = prompt(hit >= 0 ? "Yazıyı düzenle (boş bırakırsan silinir)" : "Yazı", old);
         if (text === null) return;
@@ -232,115 +453,373 @@ export async function viewerView(id: string): Promise<View> {
 
       // ---------- araç çubuğu ----------
       const sub = root.querySelector<HTMLElement>("#sub")!;
+      const colorRow = () => `${COLORS.map((c) => `<button class="sw ${c === prefs.color ? "on" : ""}" data-c="${c}" style="background:${c}"></button>`).join("")}<input type="color" id="cc" value="${prefs.color}" aria-label="Renk seç">`;
+      const widthRow = () => `<input type="range" id="w" min="0.4" max="6" step="0.2" value="${prefs.width}" aria-label="Kalınlık"><span class="wv">${prefs.width.toFixed(1)}</span>`;
+      const layerChip = () => ink.layers.length > 1 ? `<button class="chip" id="layerchip">${icon("layers")}${esc(ink.layers[ink.active].name)}</button>` : "";
       function paintTools() {
         root.querySelectorAll<HTMLElement>("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool));
         const fingerToggle = `<label class="fin"><input type="checkbox" id="finger" ${prefs.finger ? "checked" : ""}> Parmakla çiz</label>`;
-        if (tool === "pen" || tool === "text") sub.innerHTML = `${COLORS.map((c) => `<button class="sw ${c === prefs.color ? "on" : ""}" data-c="${c}" style="background:${c}"></button>`).join("")}<input type="color" id="cc" value="${prefs.color}" aria-label="Renk seç">${tool === "pen" ? `<input type="range" id="w" min="0.4" max="6" step="0.2" value="${prefs.width}" aria-label="Kalınlık"><span class="wv">${prefs.width.toFixed(1)}</span>` : ""}${fingerToggle}`;
-        else if (tool === "hl") sub.innerHTML = `${HL_COLORS.map((c) => `<button class="sw ${c === prefs.hl ? "on" : ""}" data-h="${c}" style="background:${c}"></button>`).join("")}${fingerToggle}`;
-        else if (tool === "eraser") sub.innerHTML = `<span class="s">Silmek istediğin çizginin üstünden geç</span>${fingerToggle}`;
-        else sub.innerHTML = `<span class="s">Kaydırma modu: kalem de sayfayı kaydırır</span>`;
+        let h = "";
+        if (tool === "pen" || tool === "text") h = (tool === "pen" ? `<div class="seg mini">${PEN_TYPES.map(([k, l]) => `<a data-pt="${k}" class="${k === prefs.penType ? "on" : ""}">${l}</a>`).join("")}</div>` : "") + colorRow() + (tool === "pen" ? widthRow() : "") + layerChip();
+        else if (tool === "hl") h = HL_COLORS.map((c) => `<button class="sw ${c === prefs.hl ? "on" : ""}" data-h="${c}" style="background:${c}"></button>`).join("") + layerChip();
+        else if (tool === "eraser") h = `<span class="s">Silmek istediğin çizginin üstünden geç${ink.layers.length > 1 ? " (sadece etkin katman)" : ""}</span>${layerChip()}`;
+        else if (tool === "shape") h = `<div class="seg mini">${SHAPES.map(([k, l]) => `<a data-shape="${k}" class="${k === prefs.shape ? "on" : ""}">${l}</a>`).join("")}</div>${colorRow()}${widthRow()}`;
+        else if (tool === "stamp") h = `<div class="stamps">${STAMPS.map((s) => `<button class="stampbtn ${s === prefs.stamp ? "on" : ""}" data-stamp="${s}" style="color:${prefs.color}">${s}</button>`).join("")}</div>${colorRow()}`;
+        else if (tool === "tape") h = `${TAPE_COLORS.map((c) => `<button class="sw ${c === prefs.tape ? "on" : ""}" data-t="${c}" style="background:${c}"></button>`).join("")}<span class="s">Sürükle: bant koy · dokun: aç/kapat (dışa aktarılmaz)</span>`;
+        else if (tool === "laser") h = `<span class="s">Lazer: gösterip anlatmak için, iz kaybolur ve kaydedilmez</span>`;
+        else if (tool === "lasso") h = sel ? `<span class="s">${sel.strokes.length + sel.texts.length + sel.images.length} öğe seçili · sürükle: taşı · köşe: büyüt</span>
+          <button class="chip" data-sel="color">Renk uygula</button><button class="chip" data-sel="dup">Kopyala</button><button class="chip" data-sel="card">Karta çevir</button><button class="chip" data-sel="del">Sil</button><button class="chip" data-sel="done">Bitti</button>${colorRow()}`
+          : `<span class="s">Seçmek istediğin notların çevresini çiz</span>`;
+        else h = `<span class="s">Kaydırma modu: kalem de sayfayı kaydırır</span>`;
+        sub.innerHTML = h + (tool !== "hand" && tool !== "laser" ? fingerToggle : "");
         pagesEl.classList.toggle("drawing", tool !== "hand");
         pagesEl.classList.toggle("fingerdraw", prefs.finger && tool !== "hand");
         sub.querySelectorAll<HTMLElement>("[data-c]").forEach((b) => b.addEventListener("click", () => { prefs.color = b.dataset.c!; savePrefs(); paintTools(); }));
         sub.querySelectorAll<HTMLElement>("[data-h]").forEach((b) => b.addEventListener("click", () => { prefs.hl = b.dataset.h!; savePrefs(); paintTools(); }));
+        sub.querySelectorAll<HTMLElement>("[data-t]").forEach((b) => b.addEventListener("click", () => { prefs.tape = b.dataset.t!; savePrefs(); paintTools(); }));
+        sub.querySelectorAll<HTMLElement>("[data-pt]").forEach((b) => b.addEventListener("click", () => { prefs.penType = b.dataset.pt as PenType; savePrefs(); paintTools(); }));
+        sub.querySelectorAll<HTMLElement>("[data-shape]").forEach((b) => b.addEventListener("click", () => { prefs.shape = b.dataset.shape as ShapeKind; savePrefs(); paintTools(); }));
+        sub.querySelectorAll<HTMLElement>("[data-stamp]").forEach((b) => b.addEventListener("click", () => { prefs.stamp = b.dataset.stamp!; savePrefs(); paintTools(); }));
+        sub.querySelectorAll<HTMLElement>("[data-sel]").forEach((b) => b.addEventListener("click", () => selAction(b.dataset.sel!)));
         sub.querySelector<HTMLInputElement>("#cc")?.addEventListener("input", (e) => { prefs.color = (e.target as HTMLInputElement).value; savePrefs(); });
         sub.querySelector<HTMLInputElement>("#w")?.addEventListener("input", (e) => { prefs.width = Number((e.target as HTMLInputElement).value); (sub.querySelector(".wv") as HTMLElement).textContent = prefs.width.toFixed(1); savePrefs(); });
         sub.querySelector<HTMLInputElement>("#finger")?.addEventListener("change", (e) => { prefs.finger = (e.target as HTMLInputElement).checked; savePrefs(); paintTools(); });
+        sub.querySelector("#layerchip")?.addEventListener("click", layersDialog);
       }
-      root.querySelectorAll<HTMLElement>("[data-tool]").forEach((b) => b.addEventListener("click", () => { tool = b.dataset.tool as Tool; prefs.tool = tool; savePrefs(); paintTools(); }));
-      const doUndo = (from: typeof undo, to: typeof undo) => { const u = from.pop(); if (!u) return; to.push({ p: u.p, before: snap(u.p) }); restore(u.p, u.before); drawInk(u.p); save(); };
+      root.querySelectorAll<HTMLElement>("[data-tool]").forEach((b) => b.addEventListener("click", () => {
+        tool = b.dataset.tool as Tool; prefs.tool = tool; savePrefs();
+        if (tool !== "lasso" && sel) { const sp = sel.page; sel = null; drawInk(sp); }
+        paintTools();
+      }));
+      const doUndo = (from: typeof undo, to: typeof undo) => { const u = from.pop(); if (!u) return; to.push({ p: u.p, before: snap(u.p) }); restore(u.p, u.before); sel = null; drawInk(u.p); save(); paintTools(); };
       root.querySelector("#undo")!.addEventListener("click", () => doUndo(undo, redo));
       root.querySelector("#redo")!.addEventListener("click", () => doUndo(redo, undo));
-      const keys = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? doUndo(redo, undo) : doUndo(undo, redo); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); doUndo(redo, undo); } };
+      const keys = (e: KeyboardEvent) => {
+        const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+        if (mod && k === "z") { e.preventDefault(); e.shiftKey ? doUndo(redo, undo) : doUndo(undo, redo); }
+        else if (mod && k === "y") { e.preventDefault(); doUndo(redo, undo); }
+        else if (mod && k === "f" && pdf) { e.preventDefault(); searchDialog(); }
+        else if (e.key === "PageDown") { e.preventDefault(); goPage(currentPage() + 1); }
+        else if (e.key === "PageUp") { e.preventDefault(); goPage(currentPage() - 1); }
+        else if ((e.key === "Delete" || e.key === "Backspace") && sel && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); selAction("del"); }
+      };
       addEventListener("keydown", keys);
-      root.querySelector("#addpage")?.addEventListener("click", () => {
-        sizes.push({ ...sizes[sizes.length - 1] });
-        touchDoc(id, { pages: sizes.length });
-        pagesEl.insertAdjacentHTML("beforeend", `<div class="page" data-p="${sizes.length - 1}"><canvas class="bg"></canvas><canvas class="ink"></canvas></div>`);
-        dispatchEvent(new HashChangeEvent("hashchange"));
-      });
-      root.querySelector("#menu")!.addEventListener("click", () => menu());
-      function menu() {
+      const reload = async () => { clearTimeout(saveT); await saveNow(); dispatchEvent(new HashChangeEvent("hashchange")); };
+      root.querySelector("#addpage")?.addEventListener("click", () => pageOp("insert", sizes.length - 1));
+
+      // ---------- sayfa işlemleri (ekle / sil / çoğalt / taşı) ----------
+      /** Notları yeni sayfa numaralarına taşır (Android InkStore.remapPages). map[eski] = yeni ya da -1. */
+      function remap(map: number[]) {
+        const move = <T>(rec: Record<number, T>) => { const out: Record<number, T> = {}; for (const [k, v] of Object.entries(rec)) { const n = map[Number(k)]; if (n !== undefined && n >= 0) out[n] = v; } return out; };
+        ink.pages = move(ink.pages); ink.texts = move(ink.texts); ink.images = move(ink.images);
+        ink.bookmarks = ink.bookmarks.map((b) => map[b]).filter((b) => b !== undefined && b >= 0);
+      }
+      async function pageOp(op: "insert" | "delete" | "dup" | "up" | "down", p: number) {
+        const n = sizes.length;
+        if (op === "delete" && n <= 1) { toast("Son sayfa silinemez"); return; }
+        if ((op === "up" && p === 0) || (op === "down" && p === n - 1)) return;
+        const order = [...Array(n).keys()]; // yeni sıradaki eski sayfa (-1 = yeni boş sayfa, -2-x = x'in kopyası)
+        if (op === "insert") order.splice(p + 1, 0, -1);
+        if (op === "dup") order.splice(p + 1, 0, -2 - p);
+        if (op === "delete") order.splice(p, 1);
+        if (op === "up" || op === "down") { const q = op === "up" ? p - 1 : p + 1; [order[p], order[q]] = [order[q], order[p]]; }
+        if (pdf) {
+          const { PDFDocument } = await import("pdf-lib");
+          const src = await PDFDocument.load(new Uint8Array(await (await files.get<Blob>("pdf:" + id))!.arrayBuffer()), { ignoreEncryption: true });
+          const out = await PDFDocument.create();
+          for (const o of order) {
+            if (o === -1) { const s = sizes[p]; out.addPage([s.w, s.h]); continue; }
+            const [cp] = await out.copyPages(src, [o >= 0 ? o : -2 - o]); out.addPage(cp);
+          }
+          await files.set("pdf:" + id, new Blob([(await out.save()) as BlobPart], { type: "application/pdf" }));
+        } else touchDoc(id, { pages: order.length });
+        // notlar: kopya sayfaya da notları çoğalt
+        const copy = (o: number) => JSON.parse(JSON.stringify({ s: ink.pages[o] ?? [], t: ink.texts[o] ?? [], i: ink.images[o] ?? [] }));
+        const dupSrc = order.find((o) => o <= -2);
+        const dupData = dupSrc !== undefined ? copy(-2 - dupSrc) : null;
+        const map: number[] = Array(n).fill(-1);
+        order.forEach((o, i) => { if (o >= 0) map[o] = i; });
+        remap(map);
+        order.forEach((o, i) => { if (o <= -2 && dupData) { ink.pages[i] = dupData.s; ink.texts[i] = dupData.t; ink.images[i] = dupData.i; } });
+        const lp = store.get<Record<string, number>>("lastPage", {}); lp[id] = op === "delete" ? Math.max(0, p - 1) : op === "up" ? p - 1 : op === "down" || op === "insert" || op === "dup" ? p + 1 : p; store.set("lastPage", lp);
+        toast({ insert: "Boş sayfa eklendi", delete: "Sayfa silindi", dup: "Sayfa notlarıyla çoğaltıldı", up: "Sayfa taşındı", down: "Sayfa taşındı" }[op]);
+        await reload();
+      }
+
+      // ---------- pencereler ----------
+      function modal(title: string, body: string, onClick: (a: string, el: HTMLElement, m: HTMLElement) => void | Promise<void>) {
         const m = document.createElement("div");
         m.className = "modal";
-        m.innerHTML = `<div class="sheet"><h3>${esc(doc!.title)}</h3><div class="card list">
-          <button class="row btnrow" data-a="export">${icon("download", "i ri")}<div class="grow"><div class="t">Notlu PDF olarak indir</div><div class="s">Kalem ve yazılar PDF'e işlenir</div></div></button>
-          <button class="row btnrow" data-a="clear">${icon("trash", "i ri")}<div class="grow"><div class="t">Bu sayfadaki notları temizle</div></div></button>
-          ${pdf ? `<button class="row btnrow" data-a="ask">${icon("spark", "i ri")}<div class="grow"><div class="t">Bu sayfayı asistana sor</div><div class="s">Sayfanın metni sohbete eklenir</div></div></button>
-          <button class="row btnrow" data-a="cards">${icon("cards", "i ri")}<div class="grow"><div class="t">Bu sayfadan bilgi kartı üret</div></div></button>` : ""}
-        </div><div class="actions"><span class="grow"></span><button class="btn ghost" data-a="close">Kapat</button></div></div>`;
+        m.innerHTML = `<div class="sheet"><h3>${title}</h3><div class="scroll">${body}</div><div class="actions"><span class="grow"></span><button class="btn ghost" data-a="close">Kapat</button></div></div>`;
         document.body.appendChild(m);
-        m.addEventListener("click", async (ev) => {
-          const a = (ev.target as HTMLElement).closest<HTMLElement>("[data-a]")?.dataset.a; if (!a) return;
-          const cp = currentPage();
-          if (a === "close") m.remove();
-          if (a === "clear") { record(cp); ink.pages[cp] = []; ink.texts[cp] = []; drawInk(cp); save(); m.remove(); }
-          if (a === "export") { m.remove(); toast("PDF hazırlanıyor…"); try { await exportPdf(); } catch (e) { toast("Dışa aktarılamadı: " + (e as Error).message, 5000); } }
+        m.addEventListener("click", (ev) => {
+          if (ev.target === m) { m.remove(); return; }
+          const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-a]"); if (!el) return;
+          if (el.dataset.a === "close") { m.remove(); return; }
+          onClick(el.dataset.a!, el, m);
+        });
+        return m;
+      }
+      const row = (a: string, ic: string, t: string, s = "") => `<button class="row btnrow" data-a="${a}">${icon(ic, "i ri")}<div class="grow"><div class="t">${t}</div>${s ? `<div class="s">${s}</div>` : ""}</div></button>`;
+      function layersDialog() {
+        const body = () => `<div class="card list">${ink.layers.map((l, i) => `<div class="row"><button class="link" data-a="act" data-i="${i}">${i === ink.active ? "●" : "○"}</button><div class="grow"><div class="t">${esc(l.name)}</div><div class="s">${Object.values(ink.pages).flat().filter((s) => (s.l ?? 0) === i).length} çizgi${i === ink.active ? " · etkin" : ""}</div></div>
+          <button class="chip" data-a="vis" data-i="${i}">${l.hidden ? "Göster" : "Gizle"}</button><button class="chip" data-a="ren" data-i="${i}">Ad</button>${i > 0 ? `<button class="chip" data-a="del" data-i="${i}">Sil</button>` : ""}</div>`).join("")}</div>
+          ${ink.layers.length < MAX_LAYERS ? `<div class="actions"><button class="btn" data-a="add">${icon("plus")}Katman ekle</button></div>` : ""}<p class="s">Silgi ve lasso sadece etkin katmanda çalışır; gizli katman dışa aktarılmaz. Yazı ve resimler katmansızdır.</p>`;
+        const m = modal("Katmanlar", body(), (a, el, m) => {
+          const i = Number(el.dataset.i);
+          if (a === "add") { ink.layers.push({ name: `Katman ${ink.layers.length + 1}`, hidden: false }); ink.active = ink.layers.length - 1; }
+          if (a === "act") ink.active = i;
+          if (a === "vis") ink.layers[i].hidden = !ink.layers[i].hidden;
+          if (a === "ren") { const n = prompt("Katman adı", ink.layers[i].name); if (n?.trim()) ink.layers[i].name = n.trim(); }
+          if (a === "del") {
+            if (!confirm(`"${ink.layers[i].name}" ve içindeki çizgiler silinsin mi?`)) return;
+            for (const k of Object.keys(ink.pages)) ink.pages[+k] = ink.pages[+k].filter((s) => (s.l ?? 0) !== i).map((s) => ((s.l ?? 0) > i ? { ...s, l: s.l! - 1 } : s));
+            ink.layers.splice(i, 1); ink.active = Math.min(ink.active, ink.layers.length - 1); undo.length = redo.length = 0;
+          }
+          sel = null; save(); sizes.forEach((_, p) => drawInk(p)); paintTools();
+          m.querySelector(".scroll")!.innerHTML = body();
+        });
+        return m;
+      }
+      function bookmarksDialog() {
+        const cp = currentPage();
+        const list = [...ink.bookmarks].sort((a, b) => a - b);
+        modal("Yer imleri", `<div class="card list">${row("toggle", "bookmark", ink.bookmarks.includes(cp) ? `Sayfa ${cp + 1} yer imini kaldır` : `Sayfa ${cp + 1}'i yer imlerine ekle`)}
+          ${list.map((b) => `<button class="row btnrow" data-a="go" data-i="${b}">${icon("bookmark", "i ri")}<div class="grow"><div class="t">Sayfa ${b + 1}</div></div>${icon("next", "i chev")}</button>`).join("") || `<p class="empty">Henüz yer imi yok.</p>`}</div>`,
+        (a, el, m) => {
+          if (a === "toggle") { ink.bookmarks = ink.bookmarks.includes(cp) ? ink.bookmarks.filter((b) => b !== cp) : [...ink.bookmarks, cp]; save(); onScroll(); m.remove(); toast(ink.bookmarks.includes(cp) ? "Yer imi eklendi" : "Yer imi kaldırıldı"); }
+          if (a === "go") { m.remove(); goPage(Number(el.dataset.i)); }
+        });
+      }
+      function pagesDialog() {
+        const cp = currentPage();
+        modal(`Sayfa ${cp + 1} / ${sizes.length}`, `<div class="card list">
+          ${row("goto", "next", "Sayfaya git…")}
+          ${row("insert", "plus", "Arkasına boş sayfa ekle")}
+          ${row("dup", "cards", "Sayfayı notlarıyla çoğalt")}
+          ${row("up", "back", "Bir öne taşı")}${row("down", "next", "Bir arkaya taşı")}
+          ${row("delete", "trash", "Bu sayfayı sil", "Sayfadaki notlar da silinir")}</div>
+          <div class="thumbs">${sizes.map((_, i) => `<button class="thumb ${i === cp ? "on" : ""} ${ink.bookmarks.includes(i) ? "bm" : ""}" data-a="go" data-i="${i}">${i + 1}</button>`).join("")}</div>`,
+        async (a, el, m) => {
+          if (a === "go") { m.remove(); goPage(Number(el.dataset.i)); return; }
+          if (a === "goto") { const v = Number(prompt(`Sayfa (1–${sizes.length})`, String(cp + 1))); m.remove(); if (v) goPage(v - 1); return; }
+          if (a === "delete" && !confirm(`Sayfa ${cp + 1} ve üstündeki notlar silinsin mi?`)) return;
+          m.remove(); await pageOp(a as "insert", cp);
+        });
+      }
+      async function pageText(i: number) { return (await (await pdf.getPage(i + 1)).getTextContent()).items.map((it: any) => it.str).join(" ").replace(/\s+/g, " ").trim(); }
+      function searchDialog() {
+        const m = modal("PDF'te ara", `<div class="searchbox">${icon("search")}<input id="pq" type="search" placeholder="Aranacak kelime" enterkeyhint="search"></div><div id="pres"></div>`, (a, el, mm) => { if (a === "go") { mm.remove(); goPage(Number(el.dataset.i)); } });
+        const inp = m.querySelector<HTMLInputElement>("#pq")!; inp.focus();
+        const out = m.querySelector<HTMLElement>("#pres")!;
+        let tok = 0;
+        inp.addEventListener("keydown", async (e) => {
+          if (e.key !== "Enter") return;
+          const q = inp.value.trim().toLocaleLowerCase("tr"); if (!q) return;
+          const my = ++tok; out.innerHTML = `<p class="s">Aranıyor…</p>`;
+          const hits: string[] = [];
+          for (let i = 0; i < sizes.length; i++) {
+            const t = await pageText(i); if (my !== tok) return;
+            const at = t.toLocaleLowerCase("tr").indexOf(q);
+            if (at >= 0) hits.push(`<button class="row btnrow" data-a="go" data-i="${i}"><div class="grow"><div class="t">Sayfa ${i + 1}</div><div class="s">…${esc(t.slice(Math.max(0, at - 40), at))}<mark>${esc(t.slice(at, at + q.length))}</mark>${esc(t.slice(at + q.length, at + q.length + 60))}…</div></div></button>`);
+          }
+          out.innerHTML = hits.length ? `<p class="s">${hits.length} sayfada bulundu</p><div class="card list">${hits.join("")}</div>` : `<p class="empty">Bulunamadı.</p>`;
+        });
+      }
+      // ---------- ses kaydı (Android: ders ses kaydı) ----------
+      let rec: MediaRecorder | null = null; let recStart = 0;
+      const recdot = root.querySelector<HTMLElement>("#recdot")!;
+      async function toggleRecording() {
+        if (rec) { rec.stop(); return; }
+        if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { toast("Bu tarayıcı ses kaydını desteklemiyor"); return; }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const chunks: Blob[] = []; rec = new MediaRecorder(stream); recStart = Date.now();
+          rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+          rec.onstop = async () => {
+            stream.getTracks().forEach((t) => t.stop());
+            const blob = new Blob(chunks, { type: rec?.mimeType || "audio/webm" }); rec = null; recdot.hidden = true;
+            const list = store.get<{ key: string; at: number; secs: number; page: number }[]>("audio:" + id, []);
+            const key = `audio:${id}:${recStart}`; await files.set(key, blob);
+            store.set("audio:" + id, [...list, { key, at: recStart, secs: Math.round((Date.now() - recStart) / 1000), page: currentPage() }]);
+            toast("Ses kaydı kaydedildi");
+          };
+          rec.start(1000); recdot.hidden = false; markActive(); toast("Kayıt başladı");
+        } catch { toast("Mikrofon izni verilmedi"); rec = null; }
+      }
+      async function audioDialog() {
+        const list = store.get<{ key: string; at: number; secs: number; page: number }[]>("audio:" + id, []);
+        const m = modal("Ses kayıtları", list.length ? `<div class="card list">${list.map((r, i) => `<div class="row"><div class="grow"><div class="t">${new Date(r.at).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</div><div class="s">${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, "0")} · sayfa ${r.page + 1}</div><audio controls preload="none" data-k="${r.key}"></audio></div><button class="chip" data-a="del" data-i="${i}">Sil</button></div>`).join("")}</div>` : `<p class="empty">Henüz kayıt yok. Menüden "Ses kaydını başlat"a dokun.</p>`,
+          async (a, el, mm) => {
+            if (a === "del" && confirm("Kayıt silinsin mi?")) { const i = Number(el.dataset.i); await files.del(list[i].key); list.splice(i, 1); store.set("audio:" + id, list); mm.remove(); audioDialog(); }
+          });
+        for (const au of m.querySelectorAll<HTMLAudioElement>("audio[data-k]")) { const b = await files.get<Blob>(au.dataset.k!); if (b) au.src = URL.createObjectURL(b); }
+      }
+      // ---------- resim ----------
+      const imgInput = root.querySelector<HTMLInputElement>("#imgfile")!;
+      imgInput.addEventListener("change", async () => {
+        const f = imgInput.files?.[0]; imgInput.value = ""; if (!f) return;
+        const bmp = await createImageBitmap(f).catch(() => null); if (!bmp) { toast("Resim açılamadı"); return; }
+        const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+        const src = c.toDataURL(f.type === "image/png" ? "image/png" : "image/jpeg", 0.85);
+        const p = currentPage(), s = sizes[p]; const w = s.w * 0.5, h = (w * c.height) / c.width;
+        record(p); const im = { x: (s.w - w) / 2, y: Math.max(20, (s.h - h) / 3), w, h, src };
+        (ink.images[p] ??= []).push(im); save();
+        tool = "lasso"; prefs.tool = tool; sel = { page: p, strokes: [], texts: [], images: [im] }; paintTools(); drawInk(p);
+        toast("Resim eklendi: sürükleyip taşı, köşeden büyüt");
+      });
+
+      root.querySelector("#menu")!.addEventListener("click", () => {
+        const cp = currentPage();
+        modal(esc(doc!.title), `<div class="card list">
+          ${row("export", "download", "Notlu PDF olarak indir", "Kalem, şekil, yazı ve resimler PDF'e işlenir (ezber bandı hariç)")}
+          ${row("export-notes", "download", "Sadece notlu sayfaları indir")}
+          ${ink.bookmarks.length ? row("export-bm", "bookmark", "Sadece yer imli sayfaları indir") : ""}
+          ${row("print", "pdf", "Yazdır", "Notlu PDF yeni sekmede açılır; oradan yazdır ya da paylaş")}
+          ${row("png", "image", `Sayfa ${cp + 1}'i resim (PNG) olarak indir`)}
+          ${row("pages", "pdf", "Sayfalar", "Git, ekle, çoğalt, taşı, sil")}
+          ${row("bookmarks", "bookmark", "Yer imleri", ink.bookmarks.length ? `${ink.bookmarks.length} yer imi` : "")}
+          ${pdf ? row("search", "search", "PDF'te ara") : ""}
+          ${row("layers", "layers", "Katmanlar", `${ink.layers.length} katman · etkin: ${esc(ink.layers[ink.active].name)}`)}
+          ${row("image", "image", "Resim ekle", "Galeriden ya da dosyadan")}
+          ${row("record", "mic", rec ? "Ses kaydını durdur" : "Ses kaydını başlat", "Ders anlatımını kaydet")}
+          ${row("audio", "headphones", "Ses kayıtları")}
+          ${row("night", "spark", prefs.night ? "Gece okumayı kapat" : "Gece okuma", "Sayfa renklerini ters çevirir")}
+          ${sizes.length > 1 ? row("spread", "book", prefs.spread ? "Tek sayfa görünümü" : "Çift sayfa görünümü", "Geniş ekranda iki sayfa yan yana") : ""}
+          ${row("pomodoro", "timer", "Pomodoro", "25/5 ya da 50/10 odak zamanlayıcısı")}
+          ${row("clear", "trash", `Sayfa ${cp + 1}'deki notları temizle`)}
+          ${pdf ? row("ask", "spark", "Bu sayfayı asistana sor", "Sayfanın metni sohbete eklenir") + row("cards", "cards", "Bu sayfadan bilgi kartı üret") : ""}
+        </div>`, async (a, _el, m) => {
+          m.remove();
+          if (a === "clear") { record(cp); ink.pages[cp] = (ink.pages[cp] ?? []).filter((s) => !onActive(s)); ink.texts[cp] = []; ink.images[cp] = []; sel = null; drawInk(cp); save(); }
+          if (a === "export" || a === "export-notes" || a === "export-bm" || a === "print") {
+            const hasNotes = (i: number) => !!((ink.pages[i] ?? []).some((s) => s.t !== "tape" && visible(s)) || ink.texts[i]?.length || ink.images[i]?.length);
+            const keep = a === "export-notes" ? hasNotes : a === "export-bm" ? (i: number) => ink.bookmarks.includes(i) : undefined;
+            if (keep && !sizes.some((_, i) => keep(i))) { toast(a === "export-notes" ? "Notlu sayfa yok" : "Yer imli sayfa yok"); return; }
+            const win = a === "print" ? window.open("", "_blank") : null;
+            toast("PDF hazırlanıyor…");
+            try { await exportPdf(keep, win); } catch (e) { win?.close(); toast("Dışa aktarılamadı: " + (e as Error).message, 5000); }
+          }
+          if (a === "png") {
+            const el = pageEls()[cp]; const bg = el.querySelector<HTMLCanvasElement>(".bg")!, ic = el.querySelector<HTMLCanvasElement>(".ink")!;
+            const c = document.createElement("canvas"); c.width = ic.width; c.height = ic.height; const x = c.getContext("2d")!;
+            x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); if (bg.width) x.drawImage(bg, 0, 0, c.width, c.height); x.drawImage(ic, 0, 0);
+            c.toBlob((b) => { if (!b) return; const l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = `${doc!.title} s${cp + 1}.png`; l.click(); toast("Sayfa resmi indirildi"); }, "image/png");
+          }
+          if (a === "spread") { prefs.spread = !prefs.spread; savePrefs(); rendered.clear(); layout(); }
+          if (a === "pages") pagesDialog();
+          if (a === "bookmarks") bookmarksDialog();
+          if (a === "search") searchDialog();
+          if (a === "layers") layersDialog();
+          if (a === "image") imgInput.click();
+          if (a === "record") toggleRecording();
+          if (a === "audio") audioDialog();
+          if (a === "night") { prefs.night = !prefs.night; savePrefs(); pagesEl.classList.toggle("night", prefs.night); }
+          if (a === "pomodoro") location.hash = "#/pomodoro";
           if (a === "ask" || a === "cards") {
-            const text = (await (await pdf.getPage(cp + 1)).getTextContent()).items.map((it: any) => it.str).join(" ").replace(/\s+/g, " ").trim();
-            m.remove();
+            const text = await pageText(cp);
             if (!text) { toast("Bu sayfada metin yok (taranmış olabilir)"); return; }
             if (a === "ask") { location.hash = "#/asistan?q=" + encodeURIComponent(`Bu sayfayı açıkla ve önemli noktaları özetle (${doc!.title}, s. ${cp + 1}):\n\n${text.slice(0, 6000)}`); }
             else { store.set("cardSource", text.slice(0, 12000)); location.hash = "#/kartlar"; }
           }
         });
-      }
-      const currentPage = () => { const mid = innerHeight / 2; const i = pageEls().findIndex((el) => { const r = el.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }); return Math.max(0, i); };
+      });
 
-      async function exportPdf() {
+      async function exportPdf(keep?: (i: number) => boolean, win?: Window | null) {
         const { PDFDocument, rgb, StandardFonts, LineCapStyle } = await import("pdf-lib");
+        const hex = (c: string) => { const n = parseInt(c.slice(1), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
         let out: any;
         if (pdf) { out = await PDFDocument.load(new Uint8Array(await (await files.get<Blob>("pdf:" + id))!.arrayBuffer()), { ignoreEncryption: true }); }
         else {
           out = await PDFDocument.create();
-          for (const s of sizes) { const p = out.addPage([s.w, s.h]); templateLines(doc!.template ?? "lined", s).forEach(([x1, y1, x2, y2, dot]) => dot ? p.drawCircle({ x: x1, y: s.h - y1, size: 0.8, color: rgb(0.75, 0.76, 0.8) }) : p.drawLine({ start: { x: x1, y: s.h - y1 }, end: { x: x2, y: s.h - y2 }, thickness: 0.5, color: rgb(0.78, 0.8, 0.86) })); }
+          for (const s of sizes) { const p = out.addPage([s.w, s.h]); if (doc!.paper && doc!.paper.toUpperCase() !== "#FFFFFF") p.drawRectangle({ x: 0, y: 0, width: s.w, height: s.h, color: hex(doc!.paper) }); templateLines(doc!.template ?? "lined", s).forEach(([x1, y1, x2, y2, dot, col]) => dot ? p.drawCircle({ x: x1, y: s.h - y1, size: 0.8, color: rgb(0.75, 0.76, 0.8) }) : p.drawLine({ start: { x: x1, y: s.h - y1 }, end: { x: x2, y: s.h - y2 }, thickness: 0.5, color: col ? hex(col) : rgb(0.78, 0.8, 0.86) })); }
         }
         const font = await out.embedFont(StandardFonts.Helvetica);
-        const hex = (c: string) => { const n = parseInt(c.slice(1), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
+        const bold = await out.embedFont(StandardFonts.HelveticaBold);
         const ascii = (s: string) => s.replace(/ı/g, "i").replace(/İ/g, "I").replace(/ş/g, "s").replace(/Ş/g, "S").replace(/ğ/g, "g").replace(/Ğ/g, "G").replace(/[^\x00-\xFF]/g, "?");
-        out.getPages().forEach((p: any, i: number) => {
+        const embedded = new Map<string, any>();
+        let i = 0;
+        for (const p of out.getPages()) {
           const h = p.getHeight();
-          for (const st of ink.pages[i] ?? []) {
+          for (const im of ink.images[i] ?? []) {
+            let e = embedded.get(im.src);
+            if (!e) { const bytes = Uint8Array.from(atob(im.src.split(",")[1]), (ch) => ch.charCodeAt(0)); e = im.src.startsWith("data:image/png") ? await out.embedPng(bytes) : await out.embedJpg(bytes); embedded.set(im.src, e); }
+            p.drawImage(e, { x: im.x, y: h - im.y - im.h, width: im.w, height: im.h });
+          }
+          for (const st of [...(ink.pages[i] ?? [])].filter((s) => visible(s) && s.t !== "tape").sort((a, b) => (a.t === "hl" ? 0 : 1) - (b.t === "hl" ? 0 : 1))) {
             const pts = st.pts; if (pts.length < 3) continue;
             let d = `M ${pts[0].toFixed(2)} ${pts[1].toFixed(2)}`;
             for (let j = 3; j < pts.length; j += 3) d += ` L ${pts[j].toFixed(2)} ${pts[j + 1].toFixed(2)}`;
             if (pts.length === 3) d += ` L ${(pts[0] + 0.1).toFixed(2)} ${pts[1].toFixed(2)}`;
             let avg = 0; for (let j = 2; j < pts.length; j += 3) avg += pts[j]; avg /= pts.length / 3;
-            p.drawSvgPath(d, { x: 0, y: h, borderColor: hex(st.c), borderWidth: st.t === "hl" ? st.w : st.w * (0.55 + 0.9 * avg), borderOpacity: st.t === "hl" ? 0.35 : 1, borderLineCap: LineCapStyle.Round });
+            p.drawSvgPath(d, { x: 0, y: h, borderColor: hex(st.c), borderWidth: st.t === "hl" ? st.w : st.w * (0.55 + 0.9 * avg), borderOpacity: st.t === "hl" ? 0.35 : st.k === "pencil" ? 0.72 : 1, borderLineCap: LineCapStyle.Round });
           }
-          for (const tb of ink.texts[i] ?? []) tb.text.split("\n").forEach((l, j) => p.drawText(ascii(l), { x: tb.x, y: h - tb.y - tb.s * (j * 1.25 + 0.85), size: tb.s, font, color: hex(tb.c) }));
-        });
+          for (const tb of ink.texts[i] ?? []) {
+            if (tb.stamp) {
+              // damgalar vektör olarak çizilir (simge yazı tipine güvenme); 0..1 kutusunda yol
+              const v = STAMP_PATHS[tb.text], S = tb.s * 0.9, ox = tb.x + tb.s * 0.05, oy = h - tb.y - tb.s * 0.1;
+              const circled = "①②③".indexOf(tb.text);
+              if (v) p.drawSvgPath(v[0], { x: ox, y: oy, scale: S, ...(v[1] ? { color: hex(tb.c) } : { borderColor: hex(tb.c), borderWidth: Math.max(1.2, tb.s * 0.11) / S, borderLineCap: LineCapStyle.Round }) });
+              else if (circled >= 0) { p.drawCircle({ x: ox + S / 2, y: oy - S / 2, size: S / 2, borderColor: hex(tb.c), borderWidth: tb.s * 0.07 }); p.drawText(String(circled + 1), { x: ox + S / 2 - bold.widthOfTextAtSize(String(circled + 1), S * 0.62) / 2, y: oy - S * 0.72, size: S * 0.62, font: bold, color: hex(tb.c) }); }
+              else p.drawText(ascii(tb.text), { x: tb.x, y: h - tb.y - tb.s * 0.85, size: tb.s, font: bold, color: hex(tb.c) });
+              continue;
+            }
+            tb.text.split("\n").forEach((l, j) => p.drawText(ascii(l), { x: tb.x, y: h - tb.y - tb.s * (j * 1.25 + 0.85), size: tb.s, font, color: hex(tb.c) }));
+          }
+          i++;
+        }
+        if (keep) for (let j = sizes.length - 1; j >= 0; j--) if (!keep(j)) out.removePage(j);
         const bytes = await out.save();
+        const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        if (win) { win.location.href = url; return; }
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-        a.download = `${doc!.title} (notlu).pdf`; a.click();
+        a.href = url;
+        a.download = `${doc!.title} (notlu${keep ? ", seçili sayfalar" : ""}).pdf`; a.click();
         toast("Notlu PDF indirildi");
       }
 
       paintTools();
-      requestAnimationFrame(() => { layout(); onScroll(); });
+      requestAnimationFrame(() => { layout(); if (startPage > 0) goPage(startPage); onScroll(); });
       const ro = new ResizeObserver(() => { rendered.clear(); layout(); }); ro.observe(pagesEl);
       // sayfadan çıkınca dinleyicileri bırak
-      const off = () => { removeEventListener("scroll", onScroll); removeEventListener("keydown", keys); ro.disconnect(); io?.disconnect(); clearTimeout(saveT); files.set("ink:" + id, ink); removeEventListener("hashchange", off); };
+      /** Kütüphane kapağı: ilk sayfanın görüntüsü + notlar (Android "kapakta notlar"). */
+      const saveThumb = () => {
+        const el = pageEls()[0]; if (!el) return;
+        const bg = el.querySelector<HTMLCanvasElement>(".bg")!, ic = el.querySelector<HTMLCanvasElement>(".ink")!;
+        if (!bg.width || !ic.width) return;
+        const W = 240, H = Math.round((W * sizes[0].h) / sizes[0].w);
+        const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d")!;
+        x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(bg, 0, 0, W, H); x.drawImage(ic, 0, 0, W, H);
+        try { files.set("thumb:" + id, c.toDataURL("image/jpeg", 0.7)); } catch { /* */ }
+      };
+      const off = () => { saveThumb(); removeEventListener("scroll", onScroll); removeEventListener("keydown", keys); ro.disconnect(); io?.disconnect(); clearTimeout(saveT); saveNow(); rec?.stop(); removeEventListener("hashchange", off); };
       addEventListener("hashchange", off);
     },
   };
 }
 
 // ---------- defter şablonları ----------
-function templateLines(t: Template, s: PageSize): [number, number, number, number, boolean?][] {
-  const L: [number, number, number, number, boolean?][] = [];
+type TLine = [number, number, number, number, boolean?, string?];
+function templateLines(t: Template, s: PageSize): TLine[] {
+  const L: TLine[] = [];
+  const MM = 72 / 25.4;
+  if (t === "mm") { for (let i = 0; 36 + i * MM <= s.h - 36; i++) L.push([36, 36 + i * MM, s.w - 36, 36 + i * MM, false, i % 10 === 0 ? "#E08A6B" : i % 5 === 0 ? "#F1B9A6" : "#F9DDD3"]); for (let i = 0; 36 + i * MM <= s.w - 36; i++) L.push([36 + i * MM, 36, 36 + i * MM, s.h - 36, false, i % 10 === 0 ? "#E08A6B" : i % 5 === 0 ? "#F1B9A6" : "#F9DDD3"]); }
+  if (t === "music") for (let y = 72; y + 32 < s.h - 36; y += 64) for (let j = 0; j < 5; j++) L.push([36, y + j * 8, s.w - 36, y + j * 8, false, "#9CA3AF"]);
+  if (t === "iso") { const dx = 18, dy = dx * Math.sqrt(3) / 2; for (let r = 0, y = 36; y <= s.h - 36; r++, y += dy) for (let x = 36 + (r % 2 ? dx / 2 : 0); x <= s.w - 36; x += dx) L.push([x, y, x, y, true]); }
   if (t === "lined") for (let y = 72; y < s.h - 36; y += 24) L.push([36, y, s.w - 36, y]);
   if (t === "grid") { for (let y = 36; y <= s.h - 36; y += 18) L.push([36, y, s.w - 36, y]); for (let x = 36; x <= s.w - 36; x += 18) L.push([x, 36, x, s.h - 36]); }
   if (t === "dotted") for (let y = 36; y <= s.h - 36; y += 18) for (let x = 36; x <= s.w - 36; x += 18) L.push([x, y, x, y, true]);
   if (t === "cornell") { L.push([36, 96, s.w - 36, 96], [170, 96, 170, s.h - 150], [36, s.h - 150, s.w - 36, s.h - 150]); for (let y = 120; y < s.h - 150; y += 24) L.push([170, y, s.w - 36, y]); }
   return L;
 }
-function drawTemplate(ctx: CanvasRenderingContext2D, t: Template, s: PageSize, k: number) {
-  ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, s.w * k, s.h * k);
-  for (const [x1, y1, x2, y2, dot] of templateLines(t, s)) {
-    if (dot) { ctx.fillStyle = "#BFC3CC"; ctx.beginPath(); ctx.arc(x1 * k, y1 * k, 0.9 * k, 0, 7); ctx.fill(); continue; }
-    ctx.strokeStyle = t === "cornell" && (x1 === 170 || y1 === 96 || y1 === s.h - 150) ? "#9AA6D8" : "#D5D9E3";
+function drawTemplate(ctx: CanvasRenderingContext2D, t: Template, s: PageSize, k: number, paper = "#FFFFFF") {
+  const dark = parseInt(paper.slice(1, 3), 16) < 90;
+  ctx.fillStyle = paper; ctx.fillRect(0, 0, s.w * k, s.h * k);
+  for (const [x1, y1, x2, y2, dot, col] of templateLines(t, s)) {
+    if (dot) { ctx.fillStyle = dark ? "#4B5260" : "#BFC3CC"; ctx.beginPath(); ctx.arc(x1 * k, y1 * k, 0.9 * k, 0, 7); ctx.fill(); continue; }
+    ctx.strokeStyle = dark ? "#3A404A" : col ?? (t === "cornell" && (x1 === 170 || y1 === 96 || y1 === s.h - 150) ? "#9AA6D8" : "#D5D9E3");
     ctx.lineWidth = Math.max(1, 0.6 * k); ctx.beginPath(); ctx.moveTo(x1 * k, y1 * k); ctx.lineTo(x2 * k, y2 * k); ctx.stroke();
   }
 }

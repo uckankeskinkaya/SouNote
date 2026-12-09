@@ -70,6 +70,7 @@ export function practiceStrip(): string {
     <a href="#/alistirma">${icon("task")}<span>Alıştırma</span></a>
     <a href="#/yazi">${icon("pen")}<span>Yazı stüdyosu</span></a>
     <a href="#/konusma">${icon("mic")}<span>Speaking</span></a>
+    <a href="#/pomodoro">${icon("timer")}<span>Pomodoro</span></a>
     <a href="#/kartlar">${icon("cards")}<span>Kartlar</span></a>
   </div>`;
 }

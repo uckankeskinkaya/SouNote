@@ -2,7 +2,8 @@
 import "./app.css";
 import { assistantView, mountSetup, setupCard } from "./assistant";
 import { cardsView, studyView } from "./cards";
-import { esc, header, icon, setCatalog, store, toast, files } from "./core";
+import { ACCENTS, applyTheme, esc, header, icon, setCatalog, store, toast, files } from "./core";
+import { pill as pomoPill, pomodoroView, tick as pomoTick } from "./pomodoro";
 import { exerciseRunView, exerciseSetupView, practiceRunView, practiceSetupView } from "./practice";
 import { calendarView, coursesView, examView, gradesView, homeView, mapView, notFound, topicView, weeksView, weekView } from "./study";
 
@@ -12,7 +13,7 @@ const app = document.getElementById("app")!;
 const NAV: [string, string, string, RegExp][] = [
   ["#/", "Bugün", "home", /^\/?$/],
   ["#/kutuphane", "Kütüphane", "folder", /^\/(kutuphane|belge|not-yaz)/],
-  ["#/calis", "Çalış", "book", /^\/(calis|hafta|dersler|konu|harita|deneme|alistirma|kart|yazi|konusma|dinle)/],
+  ["#/calis", "Çalış", "book", /^\/(calis|hafta|dersler|konu|harita|deneme|alistirma|kart|yazi|konusma|dinle|pomodoro)/],
   ["#/takvim", "Takvim", "cal", /^\/(takvim|sinav)/],
   ["#/asistan", "Asistan", "spark", /^\/asistan/],
 ];
@@ -37,6 +38,7 @@ const ROUTES: Route[] = [
   [/^\/kartlar$/, () => cardsView()],
   [/^\/kart-calis$/, () => studyView()],
   [/^\/ayarlar$/, () => settingsView()],
+  [/^\/pomodoro$/, () => pomodoroView()],
   [/^\/kutuphane$/, lazy(() => import("./library").then((m) => ({ default: () => m.libraryView() })))],
   [/^\/belge\/([\w-]+)$/, lazy(() => import("./viewer").then((m) => ({ default: (mm: RegExpMatchArray) => m.viewerView(mm[1]) })))],
   [/^\/not-yaz\/([\w-]+)$/, lazy(() => import("./library").then((m) => ({ default: (mm: RegExpMatchArray) => m.textNoteView(mm[1]) })))],
@@ -65,7 +67,7 @@ async function render() {
   if (my !== seq) return; // bu arada başka sayfaya geçildi
   const active = NAV.find(([, , , re]) => re.test(path))?.[0];
   document.body.classList.toggle("full", !!view.full);
-  app.innerHTML = `<nav class="nav">${NAV.map(([h, l, i]) => `<a href="${h}" class="${h === active ? "on" : ""}">${icon(i)}<span>${l}</span></a>`).join("")}<a href="#/ayarlar" class="rail-only ${path === "/ayarlar" ? "on" : ""}">${icon("gear")}<span>Ayarlar</span></a></nav><main>${view.html}</main>`;
+  app.innerHTML = `<nav class="nav">${NAV.map(([h, l, i]) => `<a href="${h}" class="${h === active ? "on" : ""}">${icon(i)}<span>${l}</span></a>`).join("")}<a href="#/ayarlar" class="rail-only ${path === "/ayarlar" ? "on" : ""}">${icon("gear")}<span>Ayarlar</span></a></nav><main>${view.html}</main><div id="pomoslot"></div>`;
   window.scrollTo(0, 0);
   view.mount?.(app.querySelector("main")!);
 }
@@ -76,6 +78,10 @@ function settingsView(): View {
   return {
     html: `${header("Ayarlar", "SouNote Web")}
   <section><div class="sh"><h2>Profil</h2></div><div class="card list form"><label class="row"><div class="grow"><div class="t">Adın</div><div class="s">Karşılamada görünür</div></div><input id="name" value="${esc(name)}" placeholder="Adın" style="width:140px"></label></div></section>
+  <section><div class="sh"><h2>Görünüm</h2></div><div class="card list form">
+    <div class="row"><div class="grow"><div class="t">Tema</div></div><div class="seg mini" id="theme">${[["system", "Sistem"], ["light", "Açık"], ["dark", "Koyu"]].map(([k, l]) => `<a data-k="${k}" class="${store.get("theme", "system") === k ? "on" : ""}">${l}</a>`).join("")}</div></div>
+    <div class="row"><div class="grow"><div class="t">Vurgu rengi</div><div class="s">${esc((ACCENTS.find((a) => a[0] === store.get("accent", "electric")) ?? ACCENTS[0])[1])}</div></div><div class="accents">${ACCENTS.map(([k, l, c]) => `<button class="sw ${store.get("accent", "electric") === k ? "on" : ""}" data-acc="${k}" title="${l}" aria-label="${l}" style="background:${c}"></button>`).join("")}</div></div>
+  </div></section>
   <section><div class="sh"><h2>Asistan</h2></div>${setupCard()}</section>
   <section><div class="sh"><h2>Yedekleme</h2></div><div class="card list">
     <button class="row btnrow" id="export">${icon("download", "i ri")}<div class="grow"><div class="t">Yedeği indir</div><div class="s">Kartlar, notlar, defterler, PDF'ler ve ayarlar tek dosyada</div></div></button>
@@ -88,6 +94,8 @@ function settingsView(): View {
   </div></section>`,
     mount(root) {
       mountSetup(root);
+      root.querySelectorAll<HTMLElement>("#theme a").forEach((a) => a.addEventListener("click", () => { store.set("theme", a.dataset.k); applyTheme(); dispatchEvent(new HashChangeEvent("hashchange")); }));
+      root.querySelectorAll<HTMLElement>("[data-acc]").forEach((b) => b.addEventListener("click", () => { store.set("accent", b.dataset.acc); applyTheme(); dispatchEvent(new HashChangeEvent("hashchange")); }));
       root.querySelector<HTMLInputElement>("#name")!.addEventListener("change", (e) => store.set("userName", (e.target as HTMLInputElement).value.trim()));
       root.querySelector("#export")!.addEventListener("click", async () => {
         const data: Record<string, unknown> = { app: "SouNote Web", version: 1, at: new Date().toISOString(), local: {}, files: {} };
@@ -134,6 +142,8 @@ function b64ToBlob(b64: string, type: string): Blob {
   return new Blob([u], { type });
 }
 
+applyTheme();
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 async function boot() {
   app.innerHTML = `<div class="loading">SouNote yükleniyor…</div>`;
   try {
@@ -148,3 +158,5 @@ async function boot() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => undefined);
 }
 boot();
+// pomodoro her sayfada sürer: evre geçişi + köşedeki kalan süre
+setInterval(() => { pomoTick(); const s = document.getElementById("pomoslot"); if (s) s.innerHTML = location.hash.startsWith("#/pomodoro") ? "" : pomoPill(); }, 1000);

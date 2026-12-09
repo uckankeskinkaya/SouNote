@@ -1,7 +1,7 @@
 {
   "name": "SouNote",
   "short_name": "SouNote",
-  "description": "Haftanın kaynakları, dersler, sınav takvimi ve not ortalaması.",
+  "description": "SouNote Web: haftanın kaynakları, takvim, asistan, deneme, kartlar, PDF'e kalemle not, yazı ve speaking pratiği.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",
@@ -9,8 +9,39 @@
   "background_color": "#F6F6F3",
   "theme_color": "#3346D3",
   "icons": [
-    { "src": "../brand/logo-a-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "../brand/logo-a-256.png", "sizes": "256x256", "type": "image/png" },
-    { "src": "../brand/logo-a-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "../brand/logo-a-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "../brand/logo-a-256.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "../brand/logo-a-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Kütüphane",
+      "url": "./#/kutuphane"
+    },
+    {
+      "name": "Bilgi kartları",
+      "url": "./#/kart-calis"
+    },
+    {
+      "name": "Asistan",
+      "url": "./#/asistan"
+    },
+    {
+      "name": "Pomodoro",
+      "url": "./#/pomodoro"
+    }
   ]
 }

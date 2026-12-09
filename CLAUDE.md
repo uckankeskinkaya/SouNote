@@ -274,9 +274,14 @@ katman seçerek paylaş, çevrimdışı ders paketi, PDF sürümü değişince n
   docs/app/catalog.json'u main'e kendisi yazar. Sınav türü (Android + web): önce addan, sonra nottan (examType/typeOf).
   Web eşdeğerleri (🧪, 9 Aralık; veriler localStorage "sn:" + IndexedDB): ai.ts (Evren, heavy, QuestionQuality, alıştırma, kart, plan, essay/speaking puanlama),
   assistant.ts, practice.ts (deneme + konu analizi, alıştırma), cards.ts (Leitner), library.ts (PDF içe aktar, defter şablonları, klasör, çöp, yazılı not),
-  viewer.ts (pdf.js + kalem/fosforlu/silgi/yazı, geri al, parmakla çiz, notlu PDF pdf-lib), writing.ts (yazı stüdyosu, speaking Web Speech API),
-  listening.ts (Drive uc?export=download, hız, ±5, A–B + bekleme), search.ts (arama + istatistik). Test: site/tests/app.mjs (sahte asistan, 78 kontrol).
-  Web'de yok: widget, hatırlatıcı/alarm, el yazısı tanıma, düşük gecikmeli mürekkep, katman/lasso/şekil/çıkartma/bant/lazer, cihazlar arası eşitleme.
+  viewer.ts (pdf.js; kalem türleri dolma/tükenmez/kurşun, fosforlu, silgi, şekil, lasso, yazı, damga [PDF'e vektör], resim, ezber bandı, lazer, katmanlar
+  [ink.layers/active, Stroke.l], sayfa ekle/çoğalt/taşı/sil [pdf-lib + remap], yer imi, PDF'te arama, gece, çift sayfa, ses kaydı [MediaRecorder, IndexedDB audio:],
+  notlu PDF / sadece notlu / yer imli / PNG / yazdır, kapak küçük resmi thumb:<id>), writing.ts (yazı stüdyosu, speaking Web Speech API),
+  listening.ts (Drive uc?export=download, hız, ±5, A–B + bekleme), search.ts (arama + istatistik), pomodoro.ts (her sayfada hap; store pomo).
+  Kütüphane: etiket, sıralama, arama, 8 şablon (mm, müzik, izometrik), kâğıt rengi. Ayarlar: tema + 5 vurgu rengi (applyTheme). Test: site/tests/app.mjs (115 kontrol).
+  Web'de yok (cihaza bağlı): widget, hatırlatıcı/alarm, el yazısını yazıya çevirme (ML Kit), kalem düğmesi, uygulama kilidi, otomatik yedek klasörü, Drive klasör bağlama.
+  Henüz taşınmadı: şekil düzeltme (bekletince), cetvel/açıölçer, sonsuz tuval, kalem halkası, not geçmişi, sesle eşleşen notlar, akıllı fosforlu,
+  PDF formu/bağlantıları, yan yana belge, .sounote paylaşma/not birleştirme, çıkartma görselleri, haftalık/kelime şablonları, "Yeni gelenler" (Drive taraması CORS).
 
 ## Devam eden iş (sonraki oturum)
 - Drive düzeni (yapıldı, 23 Ekim): "Ingilizce calismalar" (1f2chdgREDpdIpHoKh4I43oeBRC0tlo8q) altında hafta klasörleri:

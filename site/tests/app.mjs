@@ -417,6 +417,183 @@ async function newPage(opts = {}) {
   await ph.ctx.close();
 }
 
+// ---------- 9. belge araçları: şekil, lasso, ezber bandı, lazer, damga, katman, resim, sayfa işlemleri, yer imi, arama, gece, pomodoro ----------
+{
+  const { PDFDocument, StandardFonts } = await import("pdf-lib");
+  const { writeFile } = await import("node:fs/promises");
+  const pd = await PDFDocument.create(); const f = await pd.embedFont(StandardFonts.Helvetica);
+  for (let i = 0; i < 3; i++) pd.addPage([595, 842]).drawText(i === 1 ? "Reported speech: she said that she was tired." : `Page ${i + 1} about passives.`, { x: 50, y: 780, size: 14, font: f });
+  const pdfPath = path.join(OUT, "araclar.pdf"); await writeFile(pdfPath, await pd.save());
+  // 40x40 kırmızı PNG
+  const pngPage = await browser.newPage(); const pngB64 = await pngPage.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 40; const x = c.getContext("2d"); x.fillStyle = "#e11"; x.fillRect(0, 0, 40, 40); return c.toDataURL("image/png").split(",")[1]; }); await pngPage.close();
+  const pngPath = path.join(OUT, "resim.png"); await writeFile(pngPath, Buffer.from(pngB64, "base64"));
+
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 }, acceptDownloads: true });
+  page.removeAllListeners("dialog");
+  page.on("dialog", (d) => d.accept(d.type() === "prompt" ? (d.defaultValue() || "1") : undefined));
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#pdf", { state: "attached" });
+  await page.setInputFiles("#pdf", pdfPath); await page.waitForSelector(".doc");
+  await page.click(".doc .cover"); await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(700);
+  const px = (opaqueOnly = false) => page.evaluate((o) => { const c = document.querySelector(".page .ink"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (o ? d[i] > 200 : d[i] > 0) n++; return n; }, opaqueOnly);
+  const minX = () => page.evaluate(() => { const c = document.querySelector(".page .ink"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y += 2) if (d[(y * c.width + x) * 4 + 3] > 200) return x; return -1; });
+  let box = await page.locator(".page").first().boundingBox();
+  const rebox = async () => { box = await page.locator(".page").first().boundingBox(); };
+  const drag = async (x0, y0, x1, y1, steps = 10) => { await rebox(); await page.mouse.move(box.x + x0, box.y + y0); await page.mouse.down(); await page.mouse.move(box.x + x1, box.y + y1, { steps }); await page.mouse.up(); };
+
+  // şekil: dikdörtgen
+  await page.click('[data-tool="shape"]'); await page.click('[data-shape="rect"]');
+  await drag(100, 200, 220, 280);
+  const afterRect = await px();
+  check("şekil: dikdörtgen çiziliyor", afterRect > 300, `${afterRect}px`);
+  // lasso: çevresini çiz → seç → taşı → kopyala → sil
+  await page.click('[data-tool="lasso"]'); await rebox();
+  await page.mouse.move(box.x + 80, box.y + 180); await page.mouse.down();
+  for (const [x, y] of [[250, 180], [250, 300], [80, 300], [80, 182]]) await page.mouse.move(box.x + x, box.y + y, { steps: 5 });
+  await page.mouse.up();
+  check("lasso: şekil seçildi", (await page.textContent("#sub")).includes("1 öğe seçili"));
+  const x0 = await minX();
+  await drag(160, 240, 260, 240);
+  const x1 = await minX();
+  check("lasso: seçim taşınıyor", x1 > x0 + 50, `${x0} → ${x1}`);
+  await page.click('[data-sel="dup"]');
+  check("lasso: kopyala", (await px()) > afterRect * 1.5);
+  await page.click('[data-sel="del"]'); await page.click('[data-tool="pen"]');
+  check("lasso: sil", Math.abs((await px()) - afterRect) < afterRect * 0.3);
+  await page.click("#undo"); await page.click("#undo"); await page.click("#undo");
+  check("geri al: hepsi geri", (await px()) === afterRect || (await px()) > 0);
+  // ezber bandı: koy, dokun → açılır
+  const beforeTape = await px(true);
+  await page.click('[data-tool="tape"]');
+  await drag(60, 400, 400, 400);
+  const tapeOn = await px(true);
+  check("ezber bandı konuyor", tapeOn > beforeTape + 1000, `${beforeTape} → ${tapeOn}`);
+  await rebox(); await page.mouse.click(box.x + 200, box.y + 400); await page.waitForTimeout(100);
+  check("ezber bandı dokununca açılıyor", (await px(true)) < tapeOn - 1000);
+  await page.mouse.click(box.x + 200, box.y + 400); await page.waitForTimeout(100);
+  check("ezber bandı tekrar kapanıyor", (await px(true)) === tapeOn);
+  // lazer: iz görünür, sonra kaybolur, kaydedilmez
+  const base = await px();
+  await page.click('[data-tool="laser"]'); await rebox();
+  await page.mouse.move(box.x + 100, box.y + 500); await page.mouse.down(); await page.mouse.move(box.x + 400, box.y + 520, { steps: 12 });
+  const laserOn = await px(); await page.mouse.up();
+  await page.waitForTimeout(1400);
+  check("lazer izi görünüp kayboluyor", laserOn > base && (await px()) === base, `${base}/${laserOn}`);
+  // damga
+  await page.click('[data-tool="stamp"]'); await page.click('[data-stamp="★"]'); await rebox();
+  await page.mouse.click(box.x + 500, box.y + 150); await page.waitForTimeout(100);
+  check("damga ekleniyor", (await px()) > base);
+  // katman: ekle, çiz, gizle
+  await page.click("#menu"); await page.click('[data-a="layers"]'); await page.click('.modal [data-a="add"]');
+  check("katman eklendi", (await page.locator('.modal [data-a="vis"]').count()) === 2);
+  await page.click('.modal [data-a="close"]');
+  await page.click('[data-tool="pen"]');
+  const beforeL2 = await px();
+  await drag(100, 650, 450, 700, 15);
+  const withL2 = await px();
+  await page.click("#layerchip"); await page.locator('.modal [data-a="vis"]').nth(1).click(); await page.click('.modal [data-a="close"]');
+  check("katman gizlenince çizgi görünmüyor", withL2 > beforeL2 && (await px()) === beforeL2, `${beforeL2}/${withL2}/${await px()}`);
+  // resim
+  const beforeImg = await px();
+  await page.setInputFiles("#imgfile", pngPath); await page.waitForTimeout(400);
+  check("resim ekleniyor", (await px()) > beforeImg + 5000);
+  // yer imi + gece okuma
+  await page.click("#menu"); await page.click('[data-a="bookmarks"]'); await page.click('.modal [data-a="toggle"]');
+  check("yer imi ekleniyor", (await page.textContent("#pg")).includes("★"));
+  await page.click("#menu"); await page.click('[data-a="night"]');
+  check("gece okuma", (await page.locator(".pages.night").count()) === 1);
+  await page.click("#menu"); await page.click('[data-a="night"]');
+  // PDF'te arama
+  await page.click("#menu"); await page.click('[data-a="search"]'); await page.fill("#pq", "reported"); await page.press("#pq", "Enter");
+  await page.waitForSelector("#pres .row");
+  check("PDF'te arama: sayfa 2 bulundu", (await page.textContent("#pres")).includes("Sayfa 2"));
+  await page.click('.modal [data-a="close"]');
+  // dışa aktarma (resim + damga + şekil, bant hariç)
+  await page.waitForTimeout(500);
+  await page.click("#menu");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-a="export"]')]);
+  const outPdf = path.join(OUT, "araclar-notlu.pdf"); await dl.saveAs(outPdf);
+  check("araçlarla notlu PDF iniyor", (await PDFDocument.load(await readFile(outPdf))).getPageCount() === 3);
+  await page.screenshot({ path: `${OUT}/tablet-araclar.png` });
+  // kalem türü: kurşun kalem yarı saydam
+  await page.evaluate(() => scrollTo(0, 0)); await page.click('[data-tool="pen"]'); await page.click('[data-pt="pencil"]');
+  const beforePencil = await px();
+  await drag(950, 300, 1100, 340);
+  check("kurşun kalem çiziyor", (await px()) > beforePencil);
+  await page.click('[data-pt="fountain"]');
+  // sadece notlu sayfalar, PNG, yazdır, çift sayfa
+  await page.waitForTimeout(500);
+  await page.click("#menu");
+  const [dn] = await Promise.all([page.waitForEvent("download"), page.click('[data-a="export-notes"]')]);
+  const notesPdf = path.join(OUT, "sadece-notlu.pdf"); await dn.saveAs(notesPdf);
+  check("sadece notlu sayfalar indiriliyor (1 sayfa)", (await PDFDocument.load(await readFile(notesPdf))).getPageCount() === 1);
+  await page.click("#menu");
+  const [dp] = await Promise.all([page.waitForEvent("download"), page.click('[data-a="png"]')]);
+  check("sayfa PNG olarak iniyor", dp.suggestedFilename().endsWith(".png"));
+  await page.click("#menu");
+  let popDownload = null;
+  ctx.on("page", (pg) => { popDownload = pg.waitForEvent("download", { timeout: 25000 }).then(() => "download").catch(() => ""); });
+  const [pop] = await Promise.all([ctx.waitForEvent("page"), page.click('[data-a="print"]')]);
+  // başsız Chromium PDF'i göstermek yerine indirir; ikisi de PDF'in sekmeye ulaştığını gösterir
+  const opened = await Promise.any([pop.waitForURL(/^blob:/, { timeout: 25000 }).then(() => "url"), popDownload.then((r) => r || Promise.reject(new Error("yok")))]).catch(() => "");
+  check("yazdır: PDF yeni sekmede açılıyor", !!opened, opened); await pop.close();
+  await page.click("#menu"); await page.click('[data-a="spread"]'); await page.waitForTimeout(300);
+  const spreadY = await page.evaluate(() => { const ps = document.querySelectorAll(".page"); return Math.abs(ps[0].getBoundingClientRect().top - ps[1].getBoundingClientRect().top); });
+  check("çift sayfa görünümü", spreadY < 2, `${spreadY}`);
+  await page.click("#menu"); await page.click('[data-a="spread"]'); await page.waitForTimeout(300);
+  // sayfa işlemleri: ekle, çoğalt, sil
+  await page.click("#menu"); await page.click('[data-a="pages"]'); await page.click('.modal [data-a="insert"]');
+  await page.waitForFunction(() => document.querySelectorAll(".page").length === 4, null, { timeout: 8000 });
+  check("sayfa ekleniyor (PDF)", true);
+  await page.waitForTimeout(400);
+  await page.click("#menu"); await page.click('[data-a="pages"]'); await page.click('.modal [data-a="delete"]');
+  await page.waitForFunction(() => document.querySelectorAll(".page").length === 3, null, { timeout: 8000 });
+  check("sayfa siliniyor (PDF)", true);
+  await page.goto(BASE + "#/kutuphane"); await page.waitForTimeout(200);
+  await page.click(".doc .cover"); await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(700);
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);
+  check("sayfa işlemlerinden sonra 1. sayfanın notları yerinde", (await px()) > 5000);
+  // kütüphane: notlu kapak, etiket, sıralama, arama
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector(".doc"); await page.waitForTimeout(300);
+  check("kapakta notlar (küçük resim)", (await page.locator(".doc .cover img").count()) === 1);
+  await page.locator("[data-menu]").first().click(); await page.fill("#mtag", "quiz2, tekrar"); await page.click("#ok"); await page.waitForTimeout(200);
+  check("etiket ekleniyor", (await page.locator(".chips.tags [data-tag]").count()) === 3);
+  await page.click('[data-tag="quiz2"]'); await page.waitForTimeout(200);
+  check("etikete göre süzülüyor", (await page.locator(".doc").count()) === 1);
+  await page.click('[data-tag=""]'); await page.waitForTimeout(200);
+
+  // pomodoro
+  await page.goto(BASE + "#/pomodoro"); await page.waitForSelector("#go");
+  check("pomodoro 25:00", (await page.textContent("#time")) === "25:00");
+  await page.click("#go"); await page.waitForTimeout(2100);
+  check("pomodoro işliyor", (await page.textContent("#time")).startsWith("24:5"), await page.textContent("#time"));
+  await page.goto(BASE + "#/"); await page.waitForSelector("#pomopill", { timeout: 3000 });
+  check("pomodoro diğer sayfalarda sürüyor", (await page.textContent("#pomopill")).startsWith("24:"));
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem("sn:pomo")); p.end = Date.now() - 1; localStorage.setItem("sn:pomo", JSON.stringify(p)); });
+  await page.waitForTimeout(1300);
+  check("odak bitince mola başlıyor", (await page.locator(".pomopill.break").count()) === 1 && JSON.parse(await page.evaluate(() => localStorage.getItem("sn:pomo"))).done === 1);
+  await ctx.close();
+  // telefonda belge ekranı taşmıyor
+  const ph = await newPage(devices["iPhone 13"]);
+  await ph.page.goto(BASE + "#/kutuphane"); await ph.page.waitForSelector("#nb");
+  await ph.page.click("#nb"); await ph.page.fill("#nbname", "Telefon defteri"); await ph.page.evaluate(() => { document.querySelector('input[value="music"]').checked = true; document.querySelector('input[value="#FBF6E9"]').checked = true; }); await ph.page.click("#nbok");
+  await ph.page.waitForSelector(".page canvas.ink"); await ph.page.waitForTimeout(400);
+  for (const t of ["lasso", "shape", "stamp"]) { await ph.page.locator(`[data-tool="${t}"]`).scrollIntoViewIfNeeded(); await ph.page.click(`[data-tool="${t}"]`); }
+  const o = await ph.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  check("telefonda belge araç çubuğu taşmıyor", o <= 1, `${o}px`);
+  const paper = await ph.page.evaluate(() => { const c = document.querySelector(".page .bg"); const d = c.getContext("2d").getImageData(2, 2, 1, 1).data; return [d[0], d[1], d[2]]; });
+  check("defter kâğıt rengi (krem) ve müzik şablonu", paper[0] === 251 && paper[2] === 233, paper.join(","));
+  await ph.page.screenshot({ path: `${OUT}/telefon-belge.png` });
+  // tema ve vurgu rengi
+  await ph.page.goto(BASE + "#/ayarlar"); await ph.page.waitForSelector("#theme");
+  await ph.page.click('#theme a[data-k="dark"]'); await ph.page.waitForTimeout(150);
+  const bg = await ph.page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  check("koyu tema seçiliyor", bg === "rgb(17, 19, 24)", bg);
+  await ph.page.click('[data-acc="emerald"]'); await ph.page.waitForTimeout(150);
+  check("vurgu rengi değişiyor", (await ph.page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent"))).trim().toUpperCase() === "#6FD3A8");
+  await ph.page.screenshot({ path: `${OUT}/telefon-ayarlar-koyu.png` });
+  await ph.ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

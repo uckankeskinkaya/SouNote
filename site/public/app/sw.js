@@ -17,7 +17,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // Drive bağlantıları tarayıcıya bırakılır
-  const fresh = url.pathname.endsWith("catalog.json") || req.mode === "navigate";
+  const fresh = /(catalog|drive-auto)\.json$/.test(url.pathname) || req.mode === "navigate";
   if (fresh) {
     e.respondWith(
       fetch(req)

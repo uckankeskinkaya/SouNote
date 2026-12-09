@@ -775,6 +775,65 @@ if (process.env.ONLY10) { } else {
   await ctx.close();
 }
 
+// ---------- 12. .sounote paketi: Android biçimi içe/dışa aktarma, not birleştirme ----------
+{
+  const { execFileSync } = await import("node:child_process");
+  const py = path.join(here, "android_pkg.py");
+  const andPkg = path.join(OUT, "android.sounote");
+  execFileSync("python3", [py, "make", path.join(OUT, "araclar.pdf"), andPkg]);
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 }, acceptDownloads: true });
+  page.on("pageerror", (e) => console.log("PAGEERR", e.message));
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#pdf", { state: "attached" });
+  await page.setInputFiles("#pdf", andPkg); await page.waitForSelector(".doc"); await page.waitForTimeout(300);
+  check("Android paketi yeni belge olarak geliyor", (await page.textContent(".docs")).includes("Arkadaşın notları"));
+  const inkOf = () => page.evaluate(() => new Promise((res) => { const r = indexedDB.open("sounote", 1); r.onsuccess = () => { const ks = r.result.transaction("files").objectStore("files").getAllKeys(); ks.onsuccess = () => { const k = ks.result.find((x) => String(x).startsWith("ink:")); const q = r.result.transaction("files").objectStore("files").get(k); q.onsuccess = () => res(q.result); }; }; }));
+  let ink = await inkOf();
+  const s0 = ink.pages[0]?.[0];
+  check("Android çizgisi okunuyor (kurşun, katman, renk)", s0?.k === "pencil" && s0.l === 1 && s0.c === "#1E4BF0" && s0.pts.length === 9 && Math.abs(s0.pts[5] - 0.6) < 1e-6, JSON.stringify(s0 && { k: s0.k, l: s0.l, c: s0.c }));
+  check("Android yazı, resim, katman, yer imi okunuyor", ink.texts[0]?.[0]?.text === "Selam ş" && ink.images[0]?.[0]?.src.startsWith("data:image/png") && ink.layers[1]?.name === "Arkadaş" && ink.active === 1 && ink.bookmarks.includes(1));
+  await page.click(".doc .cover"); await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(700);
+  // web'de bir çizgi ekle, paylaş
+  await page.click('[data-tool="pen"]'); let box = await page.locator(".page").first().boundingBox();
+  await page.mouse.move(box.x + 100, box.y + 500); await page.mouse.down(); await page.mouse.move(box.x + 300, box.y + 520, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(600);
+  await page.click("#menu");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-a="share"]')]);
+  const webPkg = path.join(OUT, "web.sounote"); await dl.saveAs(webPkg);
+  // başsız Chromium ASCII dışı indirme adlarını "download" yapar; içerik zip mi diye bak
+  check("paket iniyor (.sounote zip)", (dl.suggestedFilename().endsWith(".sounote") || dl.suggestedFilename() === "download") && (await readFile(webPkg)).subarray(0, 2).toString() === "PK", dl.suggestedFilename());
+  let info = null; try { info = JSON.parse(execFileSync("python3", [py, "check", webPkg]).toString()); } catch (e) { console.log(String(e.stdout ?? e)); }
+  check("web paketi Android biçiminde okunuyor (InkStore v6)", info?.strokes === 2 && info.texts === 1 && info.images === 1 && info.layers.length === 2, JSON.stringify(info));
+  // aynı paketi geri yükle: aynı PDF → birleştir
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#pdf", { state: "attached" });
+  await page.setInputFiles("#pdf", webPkg); await page.waitForSelector('.modal [data-k="merge"]');
+  check("aynı PDF tanınıyor (birleştirme önerisi)", (await page.textContent(".modal")).includes("Arkadaşın notları"));
+  await page.click('.modal [data-k="merge"]'); await page.waitForTimeout(500);
+  ink = await inkOf();
+  check("notlar yeni katmana birleşiyor", ink.layers.length === 3 && ink.layers[2].name.startsWith("Gelen:") && ink.pages[0].filter((s) => s.l === 2).length === 2, ink.layers.map((l) => l.name).join(", "));
+  check("birleştirmede yeni belge açılmıyor", (await page.locator(".doc").count()) === 1);
+  await ctx.close();
+}
+
+// ---------- 13. Yeni gelenler (CI'nın Drive listesi) ----------
+{
+  const cat = JSON.parse(await readFile(path.join(here, "../../app/src/main/assets/catalog.json"), "utf8"));
+  const knownId = /\/d\/([\w-]+)/.exec(cat.courses[0].topics[0].resources.find((r) => r.url?.includes("/d/")).url)[1];
+  const list = { updated: "2026-12-09", weeks: [
+    { week: 13, name: "Hafta 13 · 7-13 Aralık", files: [{ id: "NEW1abc", name: "Relative Clauses Worksheet.pdf" }, { id: "NEW1abd", name: "Relative Clauses Worksheet (1).pdf" }, { id: knownId, name: "zaten katalogda.pdf" }, { id: "ZIP1", name: "SouNote-otomatik-yedek-1.zip" }] },
+    { week: 0, name: "Diğer", files: [{ id: "NEW2abc", name: "Listening_track_5.mp3" }] },
+  ] };
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+  await ctx.route("**/drive-auto.json", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(list) }));
+  await page.goto(BASE + "#/dersler"); await page.waitForTimeout(600);
+  const body = await page.textContent("main");
+  check("Yeni gelenler dersi görünüyor", body.includes("Yeni gelenler"));
+  await page.goto(BASE + "#/konu/auto-w13"); await page.waitForTimeout(400);
+  let t = await page.textContent("main");
+  await page.goto(BASE + "#/konu/auto-w0"); await page.waitForTimeout(400);
+  t += await page.textContent("main");
+  check("yeni dosyalar listeleniyor, kopya/katalogdaki/zip atlanıyor", t.includes("Relative Clauses Worksheet") && !t.includes("(1)") && !t.includes("zaten katalogda") && !t.includes("yedek") && t.includes("Listening track 5"), t.slice(0, 200).replace(/\s+/g, " "));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

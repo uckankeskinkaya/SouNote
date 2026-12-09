@@ -100,7 +100,7 @@ export function coursesView(): View {
   return { html: `${header("Çalış", "Konu konu kaynaklar")}
   ${practiceStrip()}
   <nav class="seg"><a href="#/calis">Haftalar</a><a class="on" href="#/dersler">Dersler</a><a href="#/harita">Konu haritası</a></nav>
-  ${studyCourses().map((c) => `<section><div class="sh"><h2><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</h2></div><div class="card list">${c.topics.map((t) => `<a class="row" href="#/konu/${t.id}"><div class="grow"><div class="t">${esc(t.name)}</div><div class="s">${t.resources.length} kaynak</div></div>${icon("next", "i chev")}</a>`).join("")}</div></section>`).join("")}` };
+  ${[...studyCourses(), ...cat.courses.filter((c) => c.id === "auto")].map((c) => `<section><div class="sh"><h2><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</h2></div><div class="card list">${c.topics.map((t) => `<a class="row" href="#/konu/${t.id}"><div class="grow"><div class="t">${esc(t.name)}</div><div class="s">${t.resources.length} kaynak</div></div>${icon("next", "i chev")}</a>`).join("")}</div></section>`).join("")}` };
 }
 
 export function topicView(id: string): View {

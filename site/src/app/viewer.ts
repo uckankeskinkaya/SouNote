@@ -948,6 +948,21 @@ export async function viewerView(id: string, side = false): Promise<View> {
           (a, el, m) => { if (a !== "side") return; m.remove(); openSide(el.dataset.i!); });
       }
 
+      /** .sounote paketi (Android SouNotePackage biçimi): PDF + düzenlenebilir notlar, ses hariç. */
+      async function sharePackage() {
+        clearTimeout(saveT); await saveNow();
+        toast("Paket hazırlanıyor…");
+        try {
+          const { buildPackage } = await import("./sounote");
+          const pdfBytes = pdf ? new Uint8Array(await (await files.get<Blob>("pdf:" + id))!.arrayBuffer()) : (await exportPdf(undefined, null, true)) as Uint8Array;
+          const bytes = await buildPackage(doc!.title, pdfBytes, ink, store.get("userName", ""));
+          const file = new File([bytes as BlobPart], `${doc!.title.replace(/[\\/:*?"<>|]/g, "_")}.sounote`, { type: "application/octet-stream" });
+          if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) { await navigator.share({ files: [file], title: doc!.title, text: "SouNote notlarım" }).catch(() => {}); return; }
+          const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/zip" })); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+          toast("Paket indirildi; arkadaşın SouNote'ta (Android ya da web) açabilir");
+        } catch (e) { toast("Paket hazırlanamadı: " + (e as Error).message, 5000); }
+      }
+
       /** PDF formu doldurma (Android 15+ PdfRenderer form API'sinin web karşılığı; pdf-lib). */
       async function formDialog() {
         const { PDFDocument, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList } = await import("pdf-lib");
@@ -1041,6 +1056,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
           ${row("export", "download", "Notlu PDF olarak indir", "Kalem, şekil, yazı ve resimler PDF'e işlenir (ezber bandı hariç)")}
           ${row("export-notes", "download", "Sadece notlu sayfaları indir")}
           ${ink.bookmarks.length ? row("export-bm", "bookmark", "Sadece yer imli sayfaları indir") : ""}
+          ${row("share", "send", "Arkadaşla paylaş (.sounote)", "PDF ve notları düzenlenebilir olarak gönder; Android SouNote da açar")}
           ${row("print", "pdf", "Yazdır", "Notlu PDF yeni sekmede açılır; oradan yazdır ya da paylaş")}
           ${row("png", "image", `Sayfa ${cp + 1}'i resim (PNG) olarak indir`)}
           ${isCanvas ? "" : row("pages", "pdf", "Sayfalar", "Git, ekle, çoğalt, taşı, sil")}
@@ -1083,6 +1099,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
           if (a === "bookmarks") bookmarksDialog();
           if (a === "search") searchDialog();
           if (a === "form") formDialog();
+          if (a === "share") sharePackage();
           if (a === "layers") layersDialog();
           if (a === "image") imgInput.click();
           if (a === "record") toggleRecording();
@@ -1108,7 +1125,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
         });
       });
 
-      async function exportPdf(keep?: (i: number) => boolean, win?: Window | null) {
+      async function exportPdf(keep?: (i: number) => boolean, win?: Window | null, bare = false): Promise<Uint8Array | void> {
         const { PDFDocument, rgb, StandardFonts, LineCapStyle } = await import("pdf-lib");
         const hex = (c: string) => { const n = parseInt(c.slice(1), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
         let out: any;
@@ -1119,6 +1136,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
         }
         const font = await out.embedFont(StandardFonts.Helvetica);
         if (!pdf) out.getPages().forEach((p: any, i: number) => { for (const [x, y, text] of templateLabels(doc!.template ?? "lined", sizes[i])) p.drawText(text.replace(/ı/g, "i").replace(/ş/g, "s").replace(/ç/g, "c").replace(/Ç/g, "C").replace(/·/g, "-"), { x, y: sizes[i].h - y, size: 10, font, color: rgb(0.54, 0.56, 0.63) }); });
+        if (bare) return await out.save();
         const bold = await out.embedFont(StandardFonts.HelveticaBold);
         const ascii = (s: string) => s.replace(/ı/g, "i").replace(/İ/g, "I").replace(/ş/g, "s").replace(/Ş/g, "S").replace(/ğ/g, "g").replace(/Ğ/g, "G").replace(/[^\x00-\xFF]/g, "?");
         const embedded = new Map<string, any>();

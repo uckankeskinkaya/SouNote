@@ -148,7 +148,10 @@ async function boot() {
   app.innerHTML = `<div class="loading">SouNote yükleniyor…</div>`;
   try {
     const res = await fetch("catalog.json", { cache: "no-cache" });
-    setCatalog(await res.json());
+    let c = await res.json();
+    // Yeni gelenler: CI'nın Drive'dan ürettiği liste (yoksa katalog olduğu gibi)
+    try { const d = await fetch("drive-auto.json", { cache: "no-cache" }); if (d.ok) { const { mergeDriveAuto } = await import("./driveauto"); c = mergeDriveAuto(c, (await d.json()).weeks ?? []); } } catch { /* liste yoksa sorun değil */ }
+    setCatalog(c);
   } catch {
     app.innerHTML = `<div class="loading">Katalog yüklenemedi. İnternet bağlantını kontrol et.</div>`;
     return;

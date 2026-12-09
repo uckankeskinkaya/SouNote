@@ -9,6 +9,9 @@ on:
       - "README.md"
       - "app/src/main/assets/catalog.json"
   workflow_dispatch:
+  # Web'deki "Yeni gelenler" için Drive ders klasörü 3 saatte bir taranır (sadece ana daldaki bu dosyayla çalışır)
+  schedule:
+    - cron: "17 */3 * * *"
 
 permissions:
   contents: write
@@ -27,10 +30,17 @@ jobs:
           fetch-depth: 1
       - name: docs/ ve README'yi ana dala al
         run: |
-          git fetch --depth=1 origin "$GITHUB_SHA"
-          git checkout "$GITHUB_SHA" -- docs README.md
-          # Web uygulaması her zaman en yeni ders kataloğunu göstersin
-          mkdir -p docs/app && git show "$GITHUB_SHA:app/src/main/assets/catalog.json" > docs/app/catalog.json
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then
+            git fetch --depth=1 origin "$GITHUB_SHA"
+            git checkout "$GITHUB_SHA" -- docs README.md
+            # Web uygulaması her zaman en yeni ders kataloğunu göstersin
+            mkdir -p docs/app && git show "$GITHUB_SHA:app/src/main/assets/catalog.json" > docs/app/catalog.json
+            git show "$GITHUB_SHA:site/scripts/drive-auto.mjs" > "$RUNNER_TEMP/drive-auto.mjs"
+          else
+            cp site/scripts/drive-auto.mjs "$RUNNER_TEMP/drive-auto.mjs"
+          fi
+          # Yeni gelenler: Drive klasörünün herkese açık görünümünden liste (tarayıcı CORS yüzünden okuyamıyor)
+          node "$RUNNER_TEMP/drive-auto.mjs" docs/app/drive-auto.json || echo "Drive taranamadı, eski liste kalıyor"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A docs README.md

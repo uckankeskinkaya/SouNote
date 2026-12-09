@@ -40,7 +40,7 @@ export function libraryView(): View {
   return {
     html: `${header("Kütüphane", `${live.length} belge · ${ns.length} not`)}
   <div class="actions">
-    <label class="btn">${icon("upload")}PDF ekle<input type="file" id="pdf" accept="application/pdf" multiple hidden></label>
+    <label class="btn">${icon("upload")}PDF ekle<input type="file" id="pdf" accept="application/pdf,.sounote,application/zip,application/octet-stream" multiple hidden></label>
     <button class="btn ghost" id="nb">${icon("plus")}Yeni defter</button>
     <button class="btn ghost" id="note">${icon("note")}Yazılı not</button>
   </div>
@@ -65,12 +65,16 @@ export function libraryView(): View {
       const rerender = () => dispatchEvent(new HashChangeEvent("hashchange"));
       root.querySelector<HTMLInputElement>("#pdf")!.addEventListener("change", async (e) => {
         const fs = [...((e.target as HTMLInputElement).files ?? [])];
+        let pdfs = 0;
         for (const f of fs) {
+          if (/\.(sounote|zip)$/i.test(f.name) || (!/\.pdf$/i.test(f.name) && new TextDecoder().decode(new Uint8Array(await f.slice(0, 2).arrayBuffer())) === "PK")) { await importPackage(f); continue; }
+          pdfs++;
           const id = uid();
           await files.set("pdf:" + id, f);
           saveDocs([...docs(), { id, title: f.name.replace(/\.pdf$/i, ""), type: "pdf", created: Date.now(), opened: Date.now() }]);
         }
-        if (fs.length) { toast(`${fs.length} PDF eklendi`); rerender(); }
+        if (pdfs) toast(`${pdfs} PDF eklendi`);
+        if (fs.length) rerender();
       });
       root.querySelector("#nb")!.addEventListener("click", () => root.querySelector("#nbbox")!.classList.toggle("hidden"));
       root.querySelector("#nbok")!.addEventListener("click", () => {
@@ -105,6 +109,51 @@ export function libraryView(): View {
       root.querySelectorAll<HTMLElement>("[data-menu]").forEach((b) => b.addEventListener("click", () => docMenu(b.dataset.menu!, rerender)));
     },
   };
+}
+
+/** Basit seçim penceresi: tıklanan düğmenin anahtarını döner (kapatınca ""). */
+export function choose(title: string, text: string, buttons: [string, string][]): Promise<string> {
+  return new Promise((res) => {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div class="sheet"><h3>${esc(title)}</h3><p class="body">${text}</p><div class="actions"><button class="btn ghost" data-k="">Vazgeç</button><span class="grow"></span>${buttons.map(([k, l], i) => `<button class="btn ${i ? "ghost" : ""}" data-k="${k}">${esc(l)}</button>`).join("")}</div></div>`;
+    document.body.appendChild(m);
+    m.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-k]"); if (e.target === m || b) { m.remove(); res(b?.dataset.k ?? ""); } });
+  });
+}
+
+/** .sounote paketi (Android ya da web'den): aynı PDF varsa notları birleştir, yoksa yeni belge. */
+export async function importPackage(f: Blob) {
+  const { readPackage, mergeInk, sha256 } = await import("./sounote");
+  let pkg;
+  try { pkg = await readPackage(new Uint8Array(await f.arrayBuffer())); } catch (e) { toast((e as Error).message, 4000); return; }
+  const shas = store.get<Record<string, string>>("pdfSha", {});
+  let same: Doc | undefined;
+  for (const d of docs().filter((x) => x.type === "pdf" && !x.deleted)) {
+    if (!shas[d.id]) { const b = await files.get<Blob>("pdf:" + d.id); if (!b) continue; shas[d.id] = await sha256(new Uint8Array(await b.arrayBuffer())); }
+    if (shas[d.id] === pkg.sha256) { same = d; break; }
+  }
+  store.set("pdfSha", shas);
+  const from = pkg.sender || pkg.title;
+  if (same) {
+    const k = await choose("Aynı belge kütüphanende", `<b>${esc(same.title)}</b> zaten var. ${esc(from)} kişisinin notlarını ona ekleyebilirsin (yeni katman olarak) ya da ayrı belge açabilirsin.`, [["merge", "Notları birleştir"], ["new", "Ayrı belge"]]);
+    if (!k) return;
+    if (k === "merge") {
+      const ink = ((await files.get<any>("ink:" + same.id)) ?? {});
+      ink.pages ??= {}; ink.texts ??= {}; ink.images ??= {}; ink.bookmarks ??= [];
+      if (!ink.layers?.length) ink.layers = [{ name: "Katman 1", hidden: false }];
+      ink.active ??= 0;
+      const r = mergeInk(ink, pkg.ink, `Gelen: ${from}`.slice(0, 40));
+      await files.set("ink:" + same.id, ink);
+      toast(`${r.strokes} çizgi "${r.layer}" katmanına eklendi`, 4000);
+      return;
+    }
+  }
+  const id = uid();
+  await files.set("pdf:" + id, new Blob([pkg.pdf as BlobPart], { type: "application/pdf" }));
+  await files.set("ink:" + id, pkg.ink);
+  shas[id] = pkg.sha256; store.set("pdfSha", shas);
+  saveDocs([...docs(), { id, title: pkg.title, type: "pdf", created: Date.now(), opened: Date.now() }]);
+  toast(`"${pkg.title}" notlarıyla eklendi${pkg.sender ? ` (${pkg.sender} gönderdi)` : ""}`, 4000);
 }
 
 function docMenu(id: string, done: () => void) {

@@ -279,10 +279,15 @@ katman seçerek paylaş, çevrimdışı ders paketi, PDF sürümü değişince n
   notlu PDF / sadece notlu / yer imli / PNG / yazdır, kapak küçük resmi thumb:<id>), writing.ts (yazı stüdyosu, speaking Web Speech API),
   listening.ts (Drive uc?export=download, hız, ±5, A–B + bekleme), search.ts (arama + istatistik), pomodoro.ts (her sayfada hap; store pomo).
   Ayrıca bekletince şekil düzeltme (recognizeShape), not geçmişi (hist:<id>, 3 dk, 15 sürüm).
-  Kütüphane: etiket, sıralama, arama, 10 şablon (mm, müzik, izometrik, haftalık, kelime), kâğıt rengi. Ayarlar: tema + 5 vurgu rengi (applyTheme). Test: site/tests/app.mjs (117 kontrol).
+  Kütüphane: etiket, sıralama, arama, 10 şablon (mm, müzik, izometrik, haftalık, kelime), kâğıt rengi. Ayarlar: tema + 5 vurgu rengi (applyTheme). Test: site/tests/app.mjs (155 kontrol; ONLY10=1 sadece 10–13. bölümler).
   Web'de yok (cihaza bağlı): widget, hatırlatıcı/alarm, el yazısını yazıya çevirme (ML Kit), kalem düğmesi, uygulama kilidi, otomatik yedek klasörü, Drive klasör bağlama.
-  Henüz taşınmadı: cetvel/açıölçer, sonsuz tuval, kalem halkası, sesle eşleşen notlar, akıllı fosforlu, PDF formu/bağlantıları, yan yana belge,
-  .sounote paylaşma/not birleştirme (Android ikili biçimi), çıkartma görselleri, "Yeni gelenler" (Drive taraması CORS).
+  Sonradan taşınanlar (9 Aralık): çıkartmalar (public/app/stickers), cetvel/açıölçer (.guide, guideSnap), kalem halkası (450 ms), akıllı fosforlu
+  (pdf.js metin kutuları, Stroke.sq), PDF bağlantıları (getAnnotations, .plink; parmakla/kaydırma modunda dokun), PDF formu (pdf-lib; ş/ğ/ı → s/g/i),
+  sesle eşleşen notlar (Stroke.a/ms), sonsuz tuval (Doc.canvas, 4800 pt; sadece görünen bölge çizilir: fitRegion, prefs canvasView),
+  yan yana belge (iframe #/belge/<id>/yan, salt okunur, .sidepane), .sounote (sounote.ts: Android InkStore v6 ikili biçimi okur/yazar,
+  zip STORE yazar, DEFLATE okur; aynı PDF SHA-256 → "Gelen: <ad>" katmanına birleştir; tests/android_pkg.py bağımsız Java-biçimi denetimi),
+  Yeni gelenler (driveauto.ts; site.yml her push'ta + 3 saatte bir [main'de] scripts/drive-auto.mjs ile docs/app/drive-auto.json üretir).
+  ÖNEMLİ: site.yml çalışma dalına her push'ta docs/'u main'e kopyalar, yani web uygulaması push'la canlıya çıkar (PR gerekmez).
 
 ## Devam eden iş (sonraki oturum)
 - Drive düzeni (yapıldı, 23 Ekim): "Ingilizce calismalar" (1f2chdgREDpdIpHoKh4I43oeBRC0tlo8q) altında hafta klasörleri:

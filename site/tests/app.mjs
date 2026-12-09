@@ -520,6 +520,21 @@ async function newPage(opts = {}) {
   await drag(950, 300, 1100, 340);
   check("kurşun kalem çiziyor", (await px()) > beforePencil);
   await page.click('[data-pt="fountain"]');
+  // şekil düzeltme: kabaca daire çiz, beklet → elips
+  await rebox();
+  await page.evaluate(([cx, cy]) => {
+    const el = document.querySelector(".page");
+    window.__ev = (type, a) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 11, pointerType: "pen", clientX: cx + 60 * Math.cos(a) + Math.sin(a * 7) * 2, clientY: cy + 45 * Math.sin(a), pressure: 0.5, isPrimary: true }));
+    __ev("pointerdown", 0); for (let i = 1; i <= 40; i++) __ev("pointermove", (i / 40) * Math.PI * 2);
+  }, [box.x + 900, box.y + 520]);
+  await page.waitForTimeout(900);
+  check("şekil düzeltme: bekletince elipse dönüyor", (await page.textContent("#toast")) === "Şekil düzeltildi");
+  await page.evaluate(() => __ev("pointerup", Math.PI * 2));
+  // not geçmişi
+  await page.waitForTimeout(600);
+  await page.click("#menu"); await page.click('[data-a="history"]'); await page.waitForTimeout(300);
+  check("not geçmişi listeleniyor", (await page.locator('.modal [data-a="restore"]').count()) >= 1);
+  await page.click('.modal [data-a="close"]');
   // sadece notlu sayfalar, PNG, yazdır, çift sayfa
   await page.waitForTimeout(500);
   await page.click("#menu");
@@ -575,13 +590,13 @@ async function newPage(opts = {}) {
   // telefonda belge ekranı taşmıyor
   const ph = await newPage(devices["iPhone 13"]);
   await ph.page.goto(BASE + "#/kutuphane"); await ph.page.waitForSelector("#nb");
-  await ph.page.click("#nb"); await ph.page.fill("#nbname", "Telefon defteri"); await ph.page.evaluate(() => { document.querySelector('input[value="music"]').checked = true; document.querySelector('input[value="#FBF6E9"]').checked = true; }); await ph.page.click("#nbok");
+  await ph.page.click("#nb"); await ph.page.fill("#nbname", "Telefon defteri"); await ph.page.evaluate(() => { document.querySelector('input[value="weekly"]').checked = true; document.querySelector('input[value="#FBF6E9"]').checked = true; }); await ph.page.click("#nbok");
   await ph.page.waitForSelector(".page canvas.ink"); await ph.page.waitForTimeout(400);
   for (const t of ["lasso", "shape", "stamp"]) { await ph.page.locator(`[data-tool="${t}"]`).scrollIntoViewIfNeeded(); await ph.page.click(`[data-tool="${t}"]`); }
   const o = await ph.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check("telefonda belge araç çubuğu taşmıyor", o <= 1, `${o}px`);
   const paper = await ph.page.evaluate(() => { const c = document.querySelector(".page .bg"); const d = c.getContext("2d").getImageData(2, 2, 1, 1).data; return [d[0], d[1], d[2]]; });
-  check("defter kâğıt rengi (krem) ve müzik şablonu", paper[0] === 251 && paper[2] === 233, paper.join(","));
+  check("defter kâğıt rengi (krem) ve haftalık şablon", paper[0] === 251 && paper[2] === 233, paper.join(","));
   await ph.page.screenshot({ path: `${OUT}/telefon-belge.png` });
   // tema ve vurgu rengi
   await ph.page.goto(BASE + "#/ayarlar"); await ph.page.waitForSelector("#theme");

@@ -2,10 +2,10 @@
 import { DAY, esc, files, header, icon, markActive, md, MONTHS, store, toast, uid } from "./core";
 import type { View } from "./main";
 
-export type Template = "blank" | "lined" | "grid" | "dotted" | "cornell" | "mm" | "music" | "iso";
+export type Template = "blank" | "lined" | "grid" | "dotted" | "cornell" | "mm" | "music" | "iso" | "weekly" | "vocab";
 export interface Doc { id: string; title: string; type: "pdf" | "notebook"; template?: Template; pages?: number; landscape?: boolean; paper?: string; folder?: string; tags?: string[]; created: number; opened: number; deleted?: number }
 export interface Note { id: string; title: string; body: string; updated: number; pinned?: boolean }
-export const TEMPLATES: [Template, string][] = [["blank", "Düz"], ["lined", "Çizgili"], ["grid", "Kareli"], ["dotted", "Noktalı"], ["cornell", "Cornell"], ["mm", "Milimetrik"], ["music", "Müzik"], ["iso", "İzometrik"]];
+export const TEMPLATES: [Template, string][] = [["blank", "Düz"], ["lined", "Çizgili"], ["grid", "Kareli"], ["dotted", "Noktalı"], ["cornell", "Cornell"], ["mm", "Milimetrik"], ["music", "Müzik"], ["iso", "İzometrik"], ["weekly", "Haftalık"], ["vocab", "Kelime"]];
 /** Defter kâğıt rengi (Android PaperColor). */
 export const PAPERS: [string, string][] = [["#FFFFFF", "Beyaz"], ["#FBF6E9", "Krem"], ["#EEF1F5", "Gri"], ["#E9F3EC", "Yeşil"], ["#1F2329", "Koyu"]];
 

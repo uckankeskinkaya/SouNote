@@ -294,3 +294,5 @@ mark { background: #FDE68A; color: inherit; border-radius: 3px; }
 .pages.spread { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; column-gap: 10px; }
 body.full main > * { max-width: none; }
 .accents { display: flex; gap: 8px; }
+.tp-weekly, .doc .tp-weekly { background: repeating-linear-gradient(#fff 0 13px, #AEB6CF 13px 14px); }
+.tp-vocab, .doc .tp-vocab { background: linear-gradient(90deg, #0000 42%, #9AA6D8 42% 43%, #0000 43%), repeating-linear-gradient(#fff 0 9px, #D5D9E3 9px 10px); }

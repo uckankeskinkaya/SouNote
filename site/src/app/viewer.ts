@@ -62,6 +62,33 @@ export function pointInPoly(x: number, y: number, poly: number[]): boolean {
   }
   return inside;
 }
+/** Bekletince şekil düzeltme (Android: çizgi/daire/dikdörtgen/üçgen). Tanınırsa yeni nokta listesi, yoksa null. */
+export function recognizeShape(pts: number[]): number[] | null {
+  const P: [number, number][] = []; for (let i = 0; i < pts.length; i += 3) P.push([pts[i], pts[i + 1]]);
+  if (P.length < 4) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const diag = Math.hypot(x1 - x0, y1 - y0); if (diag < 15) return null;
+  const rdp = (a: [number, number][], eps: number): [number, number][] => {
+    if (a.length < 3) return a;
+    const [ax, ay] = a[0], [bx, by] = a[a.length - 1]; let best = 0, at = 0;
+    for (let i = 1; i < a.length - 1; i++) { const d = segDist(a[i][0], a[i][1], ax, ay, bx, by); if (d > best) { best = d; at = i; } }
+    return best > eps ? [...rdp(a.slice(0, at + 1), eps).slice(0, -1), ...rdp(a.slice(at), eps)] : [a[0], a[a.length - 1]];
+  };
+  const poly = (v: [number, number][]) => { const out: number[] = []; for (let i = 0; i < v.length; i++) { const [x, y] = v[i]; if (i) { const [px, py] = v[i - 1]; const k = Math.ceil(Math.hypot(x - px, y - py) / 3); for (let j = 1; j < k; j++) out.push(px + ((x - px) * j) / k, py + ((y - py) * j) / k, 0.5); } out.push(x, y, 0.5); } return out; };
+  const start = P[0], end = P[P.length - 1];
+  const closed = Math.hypot(end[0] - start[0], end[1] - start[1]) < diag * 0.22;
+  if (!closed) return rdp(P, diag * 0.05).length === 2 ? shapePoints("line", start[0], start[1], end[0], end[1]) : null;
+  const v = rdp([...P, start], diag * 0.08); const n = v.length - 1;
+  if (n === 3) return poly([...v.slice(0, 3), v[0]]);
+  if (n === 4) {
+    const axis = v.slice(0, 4).every(([x, y]) => (Math.abs(x - x0) < diag * 0.12 || Math.abs(x - x1) < diag * 0.12) && (Math.abs(y - y0) < diag * 0.12 || Math.abs(y - y1) < diag * 0.12));
+    return axis ? shapePoints("rect", x0, y0, x1, y1) : poly([...v.slice(0, 4), v[0]]);
+  }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2 || 1, ry = (y1 - y0) / 2 || 1;
+  const err = P.reduce((a, [x, y]) => a + Math.abs(Math.hypot((x - cx) / rx, (y - cy) / ry) - 1), 0) / P.length;
+  return err < 0.18 ? shapePoints("ellipse", x0, y0, x1, y1) : null;
+}
 const segDist = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => {
   const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
   const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
@@ -91,7 +118,7 @@ export async function viewerView(id: string): Promise<View> {
     const s = doc.landscape ? { w: A4.h, h: A4.w } : A4;
     sizes = Array.from({ length: doc.pages ?? 1 }, () => ({ ...s }));
   }
-  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType });
+  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType, snap: true });
   prefs.tape ??= TAPE_COLORS[0]; prefs.penType ??= "fountain"; prefs.spread ??= false; prefs.shape ??= "rect"; prefs.stamp ??= STAMPS[0];
   if (!TOOLS.some(([t]) => t === prefs.tool)) prefs.tool = "pen";
   const startPage = Math.min(sizes.length - 1, store.get<Record<string, number>>("lastPage", {})[id] ?? 0);
@@ -121,9 +148,19 @@ export async function viewerView(id: string): Promise<View> {
       const snap = (p: number) => JSON.stringify({ s: ink.pages[p] ?? [], t: ink.texts[p] ?? [], i: ink.images[p] ?? [] });
       const restore = (p: number, s: string) => { const o = JSON.parse(s); ink.pages[p] = o.s; ink.texts[p] = o.t; ink.images[p] = o.i ?? []; };
       let saveT: ReturnType<typeof setTimeout>;
-      const saveNow = () => files.set("ink:" + id, ink);
+      // not geçmişi (Android InkStore history): sayfa başına en çok 15 sürüm, 3 dk arayla
+      const dirty = new Set<number>();
+      type Hist = Record<number, { at: number; s: string }[]>;
+      const loadHist = async () => (await files.get<Hist>("hist:" + id)) ?? {};
+      const saveNow = async () => {
+        await files.set("ink:" + id, ink);
+        if (!dirty.size) return;
+        const h = await loadHist();
+        for (const p of dirty) { const list = (h[p] ??= []); const last = list[list.length - 1]; const snapNow = snap(p); if (!last || (Date.now() - last.at > 180_000 && last.s !== snapNow)) list.push({ at: Date.now(), s: snapNow }); else if (Date.now() - last.at <= 180_000) last.s = snapNow; h[p] = list.slice(-15); }
+        dirty.clear(); await files.set("hist:" + id, h);
+      };
       const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { saveNow(); markActive(); }, 400); };
-      const record = (p: number) => { undo.push({ p, before: snap(p) }); if (undo.length > 100) undo.shift(); redo.length = 0; };
+      const record = (p: number) => { dirty.add(p); undo.push({ p, before: snap(p) }); if (undo.length > 100) undo.shift(); redo.length = 0; };
       const savePrefs = () => store.set("pen", prefs);
       const visible = (st: Stroke) => !ink.layers[st.l ?? 0]?.hidden;
       const onActive = (st: Stroke) => (st.l ?? 0) === ink.active;
@@ -319,7 +356,8 @@ export async function viewerView(id: string): Promise<View> {
       // ---------- girdi ----------
       const pointers = new Map<number, { x: number; y: number; sx: number; sy: number; page: number; el: HTMLElement; e: PointerEvent }>();
       let penDown = false; let pinch: { d: number; z: number } | null = null;
-      let cur: { page: number; st: Stroke; x0: number; y0: number; x1?: number; y1?: number } | null = null;
+      let cur: { page: number; st: Stroke; x0: number; y0: number; x1?: number; y1?: number; snapped?: boolean } | null = null;
+      let holdT: ReturnType<typeof setTimeout> | undefined;
       let drag: { page: number; mode: "move" | "scale"; x: number; y: number; box: { x: number; y: number; w: number; h: number } } | null = null;
       const toPt = (el: HTMLElement, e: PointerEvent, page: number) => { const r = el.getBoundingClientRect(); const k = r.width / sizes[page].w; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
       const capture = (el: HTMLElement, e: PointerEvent) => { try { el.setPointerCapture(e.pointerId); } catch { /* bazı tarayıcılarda yakalanamaz */ } };
@@ -391,6 +429,15 @@ export async function viewerView(id: string): Promise<View> {
             cur.st.pts = tool === "tape" ? [cur.x0, cur.y0, 0.5, x, y, 0.5] : shapePoints(prefs.shape, cur.x0, cur.y0, x, y);
             drawInk(page, cur.st); return;
           }
+          if (cur.snapped) return;
+          if (tool === "pen" && prefs.snap !== false) {
+            clearTimeout(holdT);
+            holdT = setTimeout(() => { // kıpırdatmadan bekletince şekle çevir
+              if (!cur || cur.page !== page || cur.snapped || tool !== "pen") return;
+              const r = recognizeShape(cur.st.pts);
+              if (r) { cur.st.pts = r; cur.snapped = true; drawInk(page, cur.st); toast("Şekil düzeltildi"); }
+            }, 650);
+          }
           for (const ev of evs) {
             const [x, y] = toPt(el, ev, page);
             if (tool === "eraser") { erase(page, x, y); continue; }
@@ -401,6 +448,7 @@ export async function viewerView(id: string): Promise<View> {
           if (tool !== "eraser") drawInk(page, cur.st);
         });
         const end = (e: PointerEvent) => {
+          clearTimeout(holdT);
           const pt = pointers.get(e.pointerId);
           if (pt) {
             pointers.delete(e.pointerId);
@@ -688,6 +736,8 @@ export async function viewerView(id: string): Promise<View> {
           ${row("audio", "headphones", "Ses kayıtları")}
           ${row("night", "spark", prefs.night ? "Gece okumayı kapat" : "Gece okuma", "Sayfa renklerini ters çevirir")}
           ${sizes.length > 1 ? row("spread", "book", prefs.spread ? "Tek sayfa görünümü" : "Çift sayfa görünümü", "Geniş ekranda iki sayfa yan yana") : ""}
+          ${row("history", "undo", "Not geçmişi", `Sayfa ${cp + 1}'in önceki hâlleri`)}
+          ${row("snap", "shape", prefs.snap !== false ? "Şekil düzeltmeyi kapat" : "Şekil düzeltmeyi aç", "Kalemle çizip bekletince çizgi, daire, dikdörtgen ya da üçgene döner")}
           ${row("pomodoro", "timer", "Pomodoro", "25/5 ya da 50/10 odak zamanlayıcısı")}
           ${row("clear", "trash", `Sayfa ${cp + 1}'deki notları temizle`)}
           ${pdf ? row("ask", "spark", "Bu sayfayı asistana sor", "Sayfanın metni sohbete eklenir") + row("cards", "cards", "Bu sayfadan bilgi kartı üret") : ""}
@@ -718,6 +768,13 @@ export async function viewerView(id: string): Promise<View> {
           if (a === "audio") audioDialog();
           if (a === "night") { prefs.night = !prefs.night; savePrefs(); pagesEl.classList.toggle("night", prefs.night); }
           if (a === "pomodoro") location.hash = "#/pomodoro";
+          if (a === "snap") { prefs.snap = prefs.snap === false; savePrefs(); toast(prefs.snap ? "Şekil düzeltme açık" : "Şekil düzeltme kapalı"); }
+          if (a === "history") {
+            clearTimeout(saveT); await saveNow();
+            const list = ((await loadHist())[cp] ?? []).slice().reverse();
+            modal(`Sayfa ${cp + 1} · not geçmişi`, list.length ? `<div class="card list">${list.map((v, i) => { const o = JSON.parse(v.s); return `<div class="row"><div class="grow"><div class="t">${new Date(v.at).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${i === 0 ? " · en son" : ""}</div><div class="s">${o.s.length} çizgi · ${o.t.length} yazı · ${(o.i ?? []).length} resim</div></div><button class="chip" data-a="restore" data-i="${i}">Geri yükle</button></div>`; }).join("")}</div><p class="s">Geri yükledikten sonra Geri al ile vazgeçebilirsin.</p>` : `<p class="empty">Bu sayfanın henüz geçmişi yok.</p>`,
+              (act, el, mm) => { if (act !== "restore") return; record(cp); restore(cp, list[Number(el.dataset.i)].s); sel = null; drawInk(cp); save(); mm.remove(); toast("Sürüm geri yüklendi"); });
+          }
           if (a === "ask" || a === "cards") {
             const text = await pageText(cp);
             if (!text) { toast("Bu sayfada metin yok (taranmış olabilir)"); return; }
@@ -737,6 +794,7 @@ export async function viewerView(id: string): Promise<View> {
           for (const s of sizes) { const p = out.addPage([s.w, s.h]); if (doc!.paper && doc!.paper.toUpperCase() !== "#FFFFFF") p.drawRectangle({ x: 0, y: 0, width: s.w, height: s.h, color: hex(doc!.paper) }); templateLines(doc!.template ?? "lined", s).forEach(([x1, y1, x2, y2, dot, col]) => dot ? p.drawCircle({ x: x1, y: s.h - y1, size: 0.8, color: rgb(0.75, 0.76, 0.8) }) : p.drawLine({ start: { x: x1, y: s.h - y1 }, end: { x: x2, y: s.h - y2 }, thickness: 0.5, color: col ? hex(col) : rgb(0.78, 0.8, 0.86) })); }
         }
         const font = await out.embedFont(StandardFonts.Helvetica);
+        if (!pdf) out.getPages().forEach((p: any, i: number) => { for (const [x, y, text] of templateLabels(doc!.template ?? "lined", sizes[i])) p.drawText(text.replace(/ı/g, "i").replace(/ş/g, "s").replace(/ç/g, "c").replace(/Ç/g, "C").replace(/·/g, "-"), { x, y: sizes[i].h - y, size: 10, font, color: rgb(0.54, 0.56, 0.63) }); });
         const bold = await out.embedFont(StandardFonts.HelveticaBold);
         const ascii = (s: string) => s.replace(/ı/g, "i").replace(/İ/g, "I").replace(/ş/g, "s").replace(/Ş/g, "S").replace(/ğ/g, "g").replace(/Ğ/g, "G").replace(/[^\x00-\xFF]/g, "?");
         const embedded = new Map<string, any>();
@@ -806,6 +864,8 @@ function templateLines(t: Template, s: PageSize): TLine[] {
   const L: TLine[] = [];
   const MM = 72 / 25.4;
   if (t === "mm") { for (let i = 0; 36 + i * MM <= s.h - 36; i++) L.push([36, 36 + i * MM, s.w - 36, 36 + i * MM, false, i % 10 === 0 ? "#E08A6B" : i % 5 === 0 ? "#F1B9A6" : "#F9DDD3"]); for (let i = 0; 36 + i * MM <= s.w - 36; i++) L.push([36 + i * MM, 36, 36 + i * MM, s.h - 36, false, i % 10 === 0 ? "#E08A6B" : i % 5 === 0 ? "#F1B9A6" : "#F9DDD3"]); }
+  if (t === "weekly") { const top = 60, bh = (s.h - top - 36) / 7; for (let i = 0; i <= 7; i++) L.push([36, top + i * bh, s.w - 36, top + i * bh, false, "#AEB6CF"]); }
+  if (t === "vocab") { L.push([36, 96, s.w - 36, 96, false, "#9AA6D8"], [s.w * 0.42, 72, s.w * 0.42, s.h - 36, false, "#9AA6D8"]); for (let y = 120; y < s.h - 36; y += 24) L.push([36, y, s.w - 36, y]); }
   if (t === "music") for (let y = 72; y + 32 < s.h - 36; y += 64) for (let j = 0; j < 5; j++) L.push([36, y + j * 8, s.w - 36, y + j * 8, false, "#9CA3AF"]);
   if (t === "iso") { const dx = 18, dy = dx * Math.sqrt(3) / 2; for (let r = 0, y = 36; y <= s.h - 36; r++, y += dy) for (let x = 36 + (r % 2 ? dx / 2 : 0); x <= s.w - 36; x += dx) L.push([x, y, x, y, true]); }
   if (t === "lined") for (let y = 72; y < s.h - 36; y += 24) L.push([36, y, s.w - 36, y]);
@@ -813,6 +873,12 @@ function templateLines(t: Template, s: PageSize): TLine[] {
   if (t === "dotted") for (let y = 36; y <= s.h - 36; y += 18) for (let x = 36; x <= s.w - 36; x += 18) L.push([x, y, x, y, true]);
   if (t === "cornell") { L.push([36, 96, s.w - 36, 96], [170, 96, 170, s.h - 150], [36, s.h - 150, s.w - 36, s.h - 150]); for (let y = 120; y < s.h - 150; y += 24) L.push([170, y, s.w - 36, y]); }
   return L;
+}
+const WEEK = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+function templateLabels(t: Template, s: PageSize): [number, number, string][] {
+  if (t === "weekly") { const top = 60, bh = (s.h - top - 36) / 7; return WEEK.map((d, i) => [40, top + i * bh + 14, d] as [number, number, string]); }
+  if (t === "vocab") return [[40, 88, "Kelime / ifade"], [s.w * 0.42 + 6, 88, "Anlamı · örnek cümle"]];
+  return [];
 }
 function drawTemplate(ctx: CanvasRenderingContext2D, t: Template, s: PageSize, k: number, paper = "#FFFFFF") {
   const dark = parseInt(paper.slice(1, 3), 16) < 90;
@@ -822,4 +888,6 @@ function drawTemplate(ctx: CanvasRenderingContext2D, t: Template, s: PageSize, k
     ctx.strokeStyle = dark ? "#3A404A" : col ?? (t === "cornell" && (x1 === 170 || y1 === 96 || y1 === s.h - 150) ? "#9AA6D8" : "#D5D9E3");
     ctx.lineWidth = Math.max(1, 0.6 * k); ctx.beginPath(); ctx.moveTo(x1 * k, y1 * k); ctx.lineTo(x2 * k, y2 * k); ctx.stroke();
   }
+  ctx.fillStyle = dark ? "#6B7280" : "#8A90A0"; ctx.font = `600 ${10 * k}px system-ui, sans-serif`; ctx.textBaseline = "alphabetic";
+  for (const [x, y, text] of templateLabels(t, s)) ctx.fillText(text, x * k, y * k);
 }

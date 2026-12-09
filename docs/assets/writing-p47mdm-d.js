@@ -1,1 +1,0 @@
-import{t as e}from"./app-CeJYWg4O.js";var t=t=>({html:e(t,`Yakında`,`#/`)}),n=e=>t(`Yazı`),r=()=>t(`Speaking`);export{r as speakingView,n as writingView};

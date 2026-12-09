@@ -33,6 +33,8 @@ export function cardsView(): View {
   ${decks.map((d) => { const dc = cards.filter((c) => c.deck === d); return `<section><div class="sh"><h2>${esc(d)}</h2><span class="s">${dc.length} kart</span></div><div class="card list">${dc.map((c) => `<div class="row"><span class="num sm">${c.box}</span><div class="grow"><div class="t">${esc(c.front)}</div><div class="s">${esc(c.back)}</div></div><button class="iconbtn sm" data-del="${c.id}" aria-label="Sil">${icon("trash")}</button></div>`).join("")}</div></section>`; }).join("") || `<div class="empty card">Henüz kart yok. Kart ekle ya da bir metinden ürettir.</div>`}`,
     mount(root) {
       root.querySelector("#add")!.addEventListener("click", () => root.querySelector("#addbox")!.classList.toggle("hidden"));
+      const pre = store.get("cardSource", "");
+      if (pre) { store.del("cardSource"); root.querySelector("#genbox")!.classList.remove("hidden"); (root.querySelector("#gsrc") as HTMLTextAreaElement).value = pre; }
       root.querySelector("#gen")!.addEventListener("click", () => root.querySelector("#genbox")!.classList.toggle("hidden"));
       const v = (id: string) => (root.querySelector<HTMLInputElement>("#" + id)!.value || "").trim();
       root.querySelector("#save")!.addEventListener("click", () => {

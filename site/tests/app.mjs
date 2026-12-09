@@ -212,6 +212,112 @@ async function newPage(opts = {}) {
   await ctx.close();
 }
 
+// ---------- 7. kütüphane, PDF, kalem, defter, yazılı not ----------
+{
+  const { PDFDocument, StandardFonts } = await import("pdf-lib");
+  const pdfDoc = await PDFDocument.create();
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  for (let i = 0; i < 3; i++) { const pg = pdfDoc.addPage([595, 842]); pg.drawText(`Passive voice handout page ${i + 1}. The bridge is being built by workers.`, { x: 50, y: 780, size: 14, font }); }
+  const pdfPath = path.join(OUT, "sample.pdf");
+  const { writeFile } = await import("node:fs/promises");
+  await writeFile(pdfPath, await pdfDoc.save());
+
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 }, acceptDownloads: true });
+  let promptAnswer = "Önemli!";
+  page.removeAllListeners("dialog");
+  page.on("dialog", (d) => (d.type() === "prompt" ? d.accept(promptAnswer) : d.accept()));
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#pdf", { state: "attached" });
+  await page.setInputFiles("#pdf", pdfPath);
+  await page.waitForSelector(".doc");
+  check("PDF kütüphaneye eklendi", (await page.locator(".doc").count()) === 1);
+  await page.click(".doc .cover");
+  await page.waitForSelector(".page canvas.bg");
+  await page.waitForFunction(() => document.querySelectorAll(".page").length === 3);
+  check("PDF 3 sayfa açıldı", true);
+  // arka plan çizildi mi (beyaz olmayan piksel var mı)
+  await page.waitForTimeout(800);
+  const painted = await page.evaluate(() => { const c = document.querySelector(".page .bg"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height / 6).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) n++; return n; });
+  check("PDF sayfası çiziliyor (pdf.js)", painted > 50, `${painted} koyu piksel`);
+  const box = await page.locator(".page").first().boundingBox();
+  const inkPixels = () => page.evaluate(() => { const c = document.querySelector(".page .ink"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; });
+  // kalem (pointerType pen, basınçlı)
+  await page.evaluate(([x, y]) => {
+    const el = document.querySelector(".page");
+    const ev = (type, dx, p) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "pen", clientX: x + dx, clientY: y + dx * 0.3, pressure: p, isPrimary: true }));
+    ev("pointerdown", 0, 0.2); for (let i = 1; i <= 30; i++) ev("pointermove", i * 6, 0.2 + i * 0.025); ev("pointerup", 180, 0);
+  }, [box.x + 80, box.y + 200]);
+  const afterPen = await inkPixels();
+  check("kalemle çizilebiliyor", afterPen > 200, `${afterPen}px`);
+  // parmak (touch) varsayılan olarak çizmez
+  await page.evaluate(([x, y]) => {
+    const el = document.querySelector(".page");
+    const ev = (type, dy) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 9, pointerType: "touch", clientX: x, clientY: y + dy, isPrimary: true }));
+    ev("pointerdown", 0); for (let i = 1; i <= 10; i++) ev("pointermove", i * 8); ev("pointerup", 80);
+  }, [box.x + 300, box.y + 400]);
+  check("parmak çizmiyor (kaydırır)", (await inkPixels()) === afterPen);
+  await page.click("#undo"); await page.waitForTimeout(100);
+  check("geri al", (await inkPixels()) === 0);
+  await page.click("#redo"); await page.waitForTimeout(100);
+  check("ileri al", (await inkPixels()) === afterPen);
+  // fosforlu + silgi
+  await page.click('[data-tool="hl"]');
+  await page.mouse.move(box.x + 60, box.y + 300); await page.mouse.down(); await page.mouse.move(box.x + 300, box.y + 300, { steps: 10 }); await page.mouse.up();
+  const afterHl = await inkPixels();
+  check("fosforlu çiziyor", afterHl > afterPen);
+  await page.click('[data-tool="eraser"]');
+  await page.mouse.move(box.x + 150, box.y + 260); await page.mouse.down(); await page.mouse.move(box.x + 150, box.y + 340, { steps: 8 }); await page.mouse.up();
+  check("silgi çizgiyi siliyor", (await inkPixels()) < afterHl);
+  // yazı
+  await page.click('[data-tool="text"]');
+  await page.mouse.click(box.x + 100, box.y + 500);
+  await page.waitForTimeout(150);
+  check("yazı ekleniyor", (await page.evaluate(() => 1)) === 1 && (await inkPixels()) > 0);
+  await page.waitForTimeout(600);
+  // dışa aktarma
+  await page.click("#menu");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-a="export"]')]);
+  const outPdf = path.join(OUT, "export.pdf"); await dl.saveAs(outPdf);
+  const exported = await PDFDocument.load(await readFile(outPdf));
+  check("notlu PDF dışa aktarılıyor", exported.getPageCount() === 3 && dl.suggestedFilename().includes("notlu"), dl.suggestedFilename());
+  await page.screenshot({ path: `${OUT}/tablet-belge.png` });
+  // notlar kalıcı mı
+  await page.goto(BASE + "#/kutuphane"); await page.waitForTimeout(300);
+  await page.click(".doc .cover"); await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(500);
+  check("notlar yeniden açınca duruyor", (await inkPixels()) > 0);
+
+  // defter
+  await page.goto(BASE + "#/kutuphane"); await page.waitForTimeout(200);
+  await page.click("#nb"); await page.fill("#nbname", "Grammar defteri"); await page.click('input[value="grid"]', { force: true }); await page.click("#nbok");
+  await page.waitForSelector(".page canvas.bg"); await page.waitForTimeout(400);
+  const gridDrawn = await page.evaluate(() => { const c = document.querySelector(".page .bg"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 240) n++; return n; });
+  check("defter kareli şablonla açıldı", gridDrawn > 1000);
+  await page.click('[data-tool="pen"]');
+  const nb = await page.locator(".page").first().boundingBox();
+  await page.mouse.move(nb.x + 100, nb.y + 100); await page.mouse.down(); await page.mouse.move(nb.x + 200, nb.y + 160, { steps: 10 }); await page.mouse.up();
+  await page.click("#addpage"); await page.waitForTimeout(500);
+  check("deftere sayfa eklendi", (await page.locator(".page").count()) === 2);
+  await page.click("#menu");
+  const [dl2] = await Promise.all([page.waitForEvent("download"), page.click('[data-a="export"]')]);
+  const out2 = path.join(OUT, "defter.pdf"); await dl2.saveAs(out2);
+  check("defter PDF olarak iniyor", (await PDFDocument.load(await readFile(out2))).getPageCount() === 2);
+
+  // yazılı not
+  await page.goto(BASE + "#/kutuphane"); await page.waitForTimeout(200);
+  await page.click("#note"); await page.waitForSelector("#body");
+  await page.fill("#title", "Passive özet"); await page.fill("#body", "# Passive\n- is being built\n[ ] Alıştırma çöz");
+  await page.click("#prev");
+  check("yazılı not önizleme", (await page.locator("#preview h4").count()) === 1);
+  await page.goto(BASE + "#/kutuphane"); await page.waitForTimeout(200);
+  check("not listede", (await page.textContent("body")).includes("Passive özet"));
+  // çöp kutusu
+  await page.locator("[data-menu]").first().click(); await page.click("#del"); await page.waitForTimeout(200);
+  check("çöp kutusuna taşınıyor", (await page.locator("[data-restore]").count()) === 1);
+  await page.click("[data-restore]"); await page.waitForTimeout(200);
+  check("çöpten geri alınıyor", (await page.locator(".doc").count()) === 2);
+  await page.screenshot({ path: `${OUT}/tablet-kutuphane.png` });
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

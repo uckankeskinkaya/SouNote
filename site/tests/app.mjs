@@ -95,7 +95,7 @@ const errors = [];
 async function newPage(opts = {}) {
   const { onboard, now, ...copts } = opts;
   const ctx = await browser.newContext(copts);
-  if (!onboard) await ctx.addInitScript(() => { if (localStorage.getItem("sn:onboarded") == null) localStorage.setItem("sn:onboarded", "true"); });
+  if (!onboard) await ctx.addInitScript(() => { try { if (localStorage.getItem("sn:onboarded") == null) localStorage.setItem("sn:onboarded", "true"); } catch { /* başka kökenli çerçeve */ } });
   await ctx.addInitScript((now) => {
     const fixed = new Date(now || "2026-12-09T10:00:00").getTime(); const D = Date;
     class FD extends D { constructor(...a) { super(...(a.length ? a : [fixed + (performance.now() | 0)])); } static now() { return fixed + (performance.now() | 0); } }

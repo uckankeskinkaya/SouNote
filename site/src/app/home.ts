@@ -67,7 +67,7 @@ export async function downloadResources(rs: Resource[], folder: string, onProgre
     const map = downloaded();
     if (map[id] && docs().some((d) => d.id === map[id] && !d.deleted)) { ok++; onProgress?.(i + 1, list.length); continue; }
     try {
-      const res = await fetch(`https://drive.google.com/uc?export=download&id=${id}`);
+      const res = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download`);
       const b = await res.blob();
       const head = new TextDecoder().decode(new Uint8Array(await b.slice(0, 5).arrayBuffer()));
       if (!res.ok || head !== "%PDF-") throw new Error("PDF değil");

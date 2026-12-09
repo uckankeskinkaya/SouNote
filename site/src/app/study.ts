@@ -18,7 +18,8 @@ export function examRow(e: Exam): string {
   const t = examType(e);
   const d = parseDate(e.date, e.time);
   const left = daysLeft(e);
-  return `<a class="row" href="#/sinav/${e.id}"><span class="badge" style="--c:${t.color}">${icon(t.icon)}</span><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${fmtDate(d)}${e.slot ? " · " + esc(e.slot) : e.time ? " · " + e.time : ""} · ${t.label}</div></div><span class="${left === "Bugün" ? "pill" : "left"}" style="--c:${t.color}">${left}</span></a>`;
+  const prio = store.get<string[]>("examPriority", []).includes(e.id);
+  return `<a class="row${prio ? " prio" : ""}" href="#/sinav/${e.id}"><span class="badge" style="--c:${t.color}">${icon(t.icon)}</span><div class="grow"><div class="t">${prio ? `<b class="star" aria-label="Önemli">★</b> ` : ""}${esc(e.title)}</div><div class="s">${fmtDate(d)}${e.slot ? " · " + esc(e.slot) : e.time ? " · " + e.time : ""} · ${t.label}</div></div><span class="${left === "Bugün" ? "pill" : "left"}" style="--c:${t.color}">${left}</span></a>`;
 }
 
 export function weeksView(): View {
@@ -132,11 +133,15 @@ export function examView(id: string): View {
     html: `${header(e.title, `${fmtDate(d)} ${d.getFullYear()}${e.time ? " · " + e.time : ""}${e.slot ? " · " + e.slot : ""}`, "#/takvim")}
   <div class="card hero" style="--c:${t.color}"><span class="badge big" style="--c:${t.color}">${icon(t.icon)}</span><div><div class="t">${t.label}</div><div class="cd">${daysLeft(e)}</div></div></div>
   ${e.notes ? `<p class="body">${esc(e.notes)}</p>` : ""}
+  <label class="card row donechk"><input type="checkbox" id="exprio" ${store.get<string[]>("examPriority", []).includes(id) ? "checked" : ""}><div class="grow"><div class="t">Önemli</div><div class="s">Takvim ve Bugün'de işaretli görünür</div></div></label>
   <label class="card row donechk"><input type="checkbox" id="exdone" ${store.get<string[]>("examDone", []).includes(id) ? "checked" : ""}><div class="grow"><div class="t">Tamamlandı</div><div class="s">İşaretlenen sınav ve ödevler Yaklaşanlar'dan çıkar</div></div></label>
   ${topics.length ? `<div class="actions"><a class="btn" href="#/deneme?sinav=${id}">${icon("quiz")}Bu sınavın denemesi</a><button class="btn ghost" id="mkplan">${icon("cal")}Çalışma planı yap</button></div>` : ""}
   ${plan.length ? `<section><div class="sh"><h2>Çalışma planın</h2><button class="link" id="delplan">Sil</button></div><div class="card list">${plan.map((p, i) => `<label class="row"><input type="checkbox" data-i="${i}" ${p.done ? "checked" : ""}><div class="grow"><div class="t">${esc(p.task)}</div><div class="s">${esc(p.date)}</div></div></label>`).join("")}</div></section>` : ""}
   ${topics.length ? `<section><div class="sh"><h2>Konular</h2></div><div class="card list">${topics.map(({ course, topic }) => `<a class="row" href="#/konu/${topic.id}"><i class="dot" style="background:${course.color}"></i><div class="grow"><div class="t">${esc(topic.name)}</div><div class="s">${esc(course.name)} · ${topic.resources.length} kaynak</div></div>${icon("next", "i chev")}</a>`).join("")}</div></section>` : ""}`,
     mount(root) {
+      root.querySelector<HTMLInputElement>("#exprio")!.addEventListener("change", (ev) => {
+        const s = new Set(store.get<string[]>("examPriority", [])); (ev.target as HTMLInputElement).checked ? s.add(id) : s.delete(id); store.set("examPriority", [...s]);
+      });
       root.querySelector<HTMLInputElement>("#exdone")!.addEventListener("change", (ev) => {
         const s = new Set(store.get<string[]>("examDone", [])); (ev.target as HTMLInputElement).checked ? s.add(id) : s.delete(id); store.set("examDone", [...s]);
       });

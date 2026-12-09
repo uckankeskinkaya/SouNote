@@ -367,3 +367,4 @@ body:not(.full) main > :nth-child(n+6) { animation-delay: .2s; }
 .donechk { margin: 12px 0; } .iconbtn.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .sh .links { font-size: 14px; color: var(--text2); } .chkrow { display: flex; gap: 10px; align-items: center; }
 .cdoc .cover { border-radius: 12px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; overflow: hidden; } .cdoc .cover img { width: 100%; height: 100%; object-fit: cover; }
+.row.prio .star { color: #B45309; }

@@ -7,7 +7,7 @@ const SPEEDS = [0.75, 0.9, 1, 1.25, 1.5];
 const GAPS = [0, 2, 4, 8];
 const fmt = (s: number) => (isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "--:--");
 /** Drive dosyasını doğrudan çalınabilir adrese çevirir (audio etiketi yönlendirmeyi izler, CORS gerekmez). */
-export const audioSrc = (url: string) => { const id = driveId(url); return id ? `https://drive.google.com/uc?export=download&id=${id}` : url; };
+export const audioSrc = (url: string) => { const id = driveId(url); return id ? `https://drive.usercontent.google.com/download?id=${id}&export=download` : url; };
 
 function findResource(url: string): { r: Resource; topic: string; related: Resource[] } | null {
   for (const c of cat.courses) for (const t of c.topics) {

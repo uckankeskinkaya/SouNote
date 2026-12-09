@@ -23,3 +23,7 @@ ve site/tests/app.mjs'e testi konur. Dala push = web canlıya çıkar (site.yml 
 | Yazılı notta çizim alanı, PDF'e aktar, Deftere çevir | library.ts | 15 |
 
 Web'de olmayanlar (cihaza bağlı): widget, alarm/hatırlatıcı, ML Kit el yazısı, kalem yan düğmesi, uygulama kilidi, otomatik yedek klasörü, Drive klasörü bağlama.
+
+Doğrulama notları: Drive toplu indirme ve Listening sesi drive.usercontent.google.com'dan gelir (CI'da gerçek istekle CORS izni ve %PDF doğrulandı).
+Asistan: Evren sunucusu siteden gelen isteklere CORS izni vermiyor (CI'da doğrulandı); sitede Evren'le çalışmaz, başka OpenAI uyumlu servis girilebilir. Android'de çalışır.
+Kendi sınavını ekleme: Android 4.0'da da yok (kullanıcı: sınavları ben eklerim); web'de önemli/tamamlandı işareti var.

@@ -27,6 +27,8 @@ async function http(c: Config, path: string, body?: unknown, timeout = 150_000):
   } catch (e) {
     if ((e as Error).name === "AbortError") throw new NetworkError("Asistan çok uzun süre cevap vermedi, tekrar dene");
     // Tarayıcı CORS ya da ağ hatası (sunucu tarayıcıdan gelen isteğe izin vermiyor olabilir)
+    if (/evren-llmapi\.ssyz\.org\.tr/.test(base(c)) && navigator.onLine)
+      throw new NetworkError("Evren şimdilik web sitelerinden gelen isteklere izin vermiyor (CORS), bu yüzden asistan sitede Evren'le çalışmıyor. Android uygulamasında çalışır. Sitede kullanmak için Ayarlar → Asistan'da tarayıcıya izin veren OpenAI uyumlu başka bir servis adresi girebilirsin.");
     throw new NetworkError("Asistana bağlanılamadı. İnternet bağlantını kontrol et; sorun sürerse servis tarayıcıdan bağlanmaya izin vermiyor olabilir (Ayarlar → Bağlantıyı dene).");
   } finally { clearTimeout(t); }
 }

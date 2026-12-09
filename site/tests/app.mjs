@@ -329,7 +329,7 @@ if (process.env.ONLY10) { } else {
   const sr = 8000, n = sr * 10, wav = Buffer.alloc(44 + n);
   wav.write("RIFF", 0); wav.writeUInt32LE(36 + n, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
   wav.writeUInt32LE(sr, 24); wav.writeUInt32LE(sr, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write("data", 36); wav.writeUInt32LE(n, 40); wav.fill(128, 44);
-  await ctx.route("https://drive.google.com/uc?**", (r) => { // Range desteği olmadan tarayıcı sarmaya izin vermez
+  await ctx.route(/drive\.usercontent\.google\.com\/download/, (r) => { // Range desteği olmadan tarayıcı sarmaya izin vermez
     const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers()["range"] ?? "");
     if (!m) return r.fulfill({ status: 200, headers: { "Content-Type": "audio/wav", "Accept-Ranges": "bytes" }, body: wav });
     const a = Number(m[1]), b = m[2] ? Number(m[2]) : wav.length - 1;
@@ -913,7 +913,7 @@ if (process.env.ONLY10) { } else {
   check("ayarlarda arama", vis.length === 1 && vis[0] === "Görünüm", vis.join(","));
   // hızlı erişim (konu) ve hafta toplu indirme
   const pdfBytes = fs.readFileSync(path.join(OUT, "araclar.pdf"));
-  await ctx.route(/drive\.google\.com\/uc\?export=download/, (r) => r.fulfill({ status: 200, contentType: "application/pdf", body: pdfBytes, headers: { "access-control-allow-origin": "*" } }));
+  await ctx.route(/drive\.usercontent\.google\.com\/download/, (r) => r.fulfill({ status: 200, contentType: "application/pdf", body: pdfBytes, headers: { "access-control-allow-origin": "*" } }));
   const tp = catalog.courses.flatMap((c) => c.topics).find((t) => t.resources.some((r) => r.kind === "pdf" && r.url));
   await page.goto(BASE + "#/konu/" + tp.id); await page.waitForSelector("#quick"); await page.click("#quick");
   const wk = catalog.weekItems?.length ? 12 : 1;
@@ -949,6 +949,9 @@ if (process.env.ONLY10) { } else {
   check("klasör rengi", (await page.locator('.seg a[data-f="Dersler"] .dot').count()) === 1);
   // sınav tamamlandı
   const ex2 = catalog.exams.find((e) => e.date > "2026-12-09") ?? catalog.exams.at(-1);
+  await page.goto(BASE + "#/sinav/" + ex2.id); await page.waitForSelector("#exprio"); await page.check("#exprio");
+  await page.goto(BASE + "#/takvim"); await page.waitForTimeout(300);
+  check("önemli sınav yıldızla görünüyor", (await page.locator(`a.row.prio[href="#/sinav/${ex2.id}"] .star`).count()) === 1);
   await page.goto(BASE + "#/sinav/" + ex2.id); await page.waitForSelector("#exdone"); await page.check("#exdone");
   await page.goto(BASE + "#/takvim"); await page.waitForTimeout(300);
   check("tamamlanan sınav ayrı bölümde", (await page.textContent("main")).includes("Tamamlananlar"));

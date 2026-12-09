@@ -1,0 +1,20 @@
+// Eski Safari/iPad ve eski Android tarayıcıları için eksik JS özellikleri (sayfa ve PDF işçisi birlikte kullanır).
+import "core-js/actual/promise/with-resolvers";
+import "core-js/actual/promise/try";
+import "core-js/actual/array/at";
+import "core-js/actual/array/find-last";
+import "core-js/actual/array/find-last-index";
+import "core-js/actual/object/has-own";
+import "core-js/actual/string/replace-all";
+import "core-js/actual/string/at";
+import "core-js/actual/structured-clone";
+import "core-js/actual/set";
+import "core-js/actual/math/sum-precise";
+import "core-js/actual/typed-array/at";
+import "core-js/actual/typed-array/find-last";
+import "core-js/actual/typed-array/to-hex";
+import "core-js/actual/typed-array/from-hex";
+import "core-js/actual/typed-array/to-base64";
+import "core-js/actual/typed-array/from-base64";
+import "core-js/actual/map/get-or-insert-computed";
+import "core-js/actual/weak-map/get-or-insert-computed";

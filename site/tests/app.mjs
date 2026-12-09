@@ -1112,6 +1112,23 @@ if (process.env.ONLY10) { } else {
   await ctx.close();
 }
 
+// ---------- 20. eski tarayıcı: yeni JS API'leri olmadan PDF açılıyor ----------
+{
+  console.log("\n20. Eski tarayıcıda PDF");
+  const strip = `(() => { for (const [o, k] of [[Math, "sumPrecise"], [Promise, "try"], [Promise, "withResolvers"], [Array.prototype, "at"], [Array.prototype, "findLast"], [Object, "hasOwn"], [String.prototype, "replaceAll"], [globalThis, "structuredClone"], [Uint8Array, "fromBase64"], [Uint8Array, "fromHex"], [Uint8Array.prototype, "toHex"], [Uint8Array.prototype, "toBase64"], [Map.prototype, "getOrInsertComputed"], [Map.prototype, "getOrInsert"], [WeakMap.prototype, "getOrInsertComputed"], [WeakMap.prototype, "getOrInsert"], [Array, "fromAsync"], [Iterator?.prototype ?? {}, "map"]]) { try { delete o[k]; } catch {} } })();`;
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+  await ctx.addInitScript(strip);
+  await ctx.route(/pdf[.-]worker[^/]*\.m?js/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: strip + "\n" + (await res.text()) }); });
+  const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#pdf", { state: "attached" });
+  await page.setInputFiles("#pdf", path.join(OUT, "araclar.pdf")); await page.waitForSelector(".doc");
+  await page.click(".doc"); await page.waitForTimeout(2500);
+  const g = await page.evaluate(() => { const p = document.querySelector(".page"); const c = p?.querySelector("canvas.bg"); let n = 0; if (c && c.width) { const d = c.getContext("2d").getImageData(0, 0, c.width, Math.min(c.height, 400)).data; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) n++; } return { w: p?.getBoundingClientRect().width ?? 0, n, msg: document.querySelector(".pdferr")?.textContent ?? "" }; });
+  check("eski tarayıcı: sayfa boyutu doğru", g.w > 300, `${Math.round(g.w)}px ${g.msg}`);
+  check("eski tarayıcı: sayfa içeriği çiziliyor", g.n > 50, `${g.n} koyu piksel; ${errs.slice(0, 2).join(" | ")}`);
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

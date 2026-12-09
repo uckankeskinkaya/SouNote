@@ -1,7 +1,7 @@
 // Belge ekranı: PDF (pdf.js) ya da defter sayfaları + kalemle not (Apple Pencil basıncı), fosforlu, silgi, şekil, lasso, yazı, damga, resim,
 // ezber bandı, lazer, katmanlar, geri al/ileri al, yakınlaştırma, sayfa işlemleri, yer imleri, PDF'te arama, gece okuma, ses kaydı,
 // notlu PDF dışa aktarma (pdf-lib). Notlar sayfa noktası (pt, sol üst köşe) cinsinden IndexedDB'de (Android InkStore gibi).
-import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import "./polyfills";
 import { dayKey, esc, files, header, icon, markActive, store, toast } from "./core";
 import { docs, Template, touchDoc } from "./library";
 import type { View } from "./main";
@@ -118,10 +118,19 @@ export async function viewerView(id: string, side = false): Promise<View> {
   if (doc.type === "pdf") {
     const blob = await files.get<Blob>("pdf:" + id);
     if (!blob) return { html: `${header(doc.title, "", "#/kutuphane")}<p class="body">PDF dosyası bu cihazda yok.</p>` };
-    const pdfjs = await import("pdfjs-dist");
-    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-    pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
-    for (let i = 1; i <= pdf.numPages; i++) { const vp = (await pdf.getPage(i)).getViewport({ scale: 1 }); sizes.push({ w: vp.width, h: vp.height }); }
+    try {
+      // legacy yapı: eski/az güncel tarayıcılarda (Brave, Samsung Internet, eski Chrome) eksik JS özelliklerini tamamlar
+      const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      pdfjs.GlobalWorkerOptions.workerPort ??= new Worker(new URL("./pdf-worker.ts", import.meta.url), { type: "module" });
+      pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        let w = 0, h = 0;
+        try { const vp = (await pdf.getPage(i)).getViewport({ scale: 1 }); w = vp.width; h = vp.height; } catch { /* aşağıda A4 */ }
+        sizes.push(w > 0 && h > 0 && isFinite(w) && isFinite(h) ? { w, h } : { ...A4 });
+      }
+    } catch (e) {
+      return { html: `${header(doc.title, "", "#/kutuphane")}<p class="body pdferr">Bu PDF açılamadı: ${String((e as Error)?.message ?? e).replace(/[<>&]/g, "")}. Sayfayı yenileyip tekrar dene; olmazsa tarayıcını güncelle.</p>` };
+    }
   } else {
     const s = doc.landscape ? { w: A4.h, h: A4.w } : A4;
     sizes = doc.canvas ? [{ w: CANVAS, h: CANVAS }] : Array.from({ length: doc.pages ?? 1 }, () => ({ ...s }));

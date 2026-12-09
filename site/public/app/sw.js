@@ -1,6 +1,6 @@
 // SouNote Web: çevrimdışı çalışsın diye uygulama kabuğu önbelleğe alınır.
 // Katalog önce ağdan istenir (yeni hafta gelsin), olmazsa önbellekten verilir.
-const CACHE = "sounote-web-v2";
+const CACHE = "sounote-web-v3";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./catalog.json", "./manifest.webmanifest"])).then(() => self.skipWaiting()));

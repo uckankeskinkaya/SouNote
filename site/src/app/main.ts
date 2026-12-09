@@ -1,4 +1,5 @@
 // SouNote Web: Android uygulamasının web sürümü. iPhone/iPad'de "Ana ekrana ekle" ile uygulama gibi açılır, çevrimdışı da çalışır (sw.js).
+import "./polyfills";
 import "./app.css";
 import { homeSettingsHtml, homeView, mountHomeSettings } from "./home";
 import { autoBackup, buildBackup, checkReminders, deviceSettingsHtml, initLock, mountDeviceSettings } from "./device";

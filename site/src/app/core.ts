@@ -196,9 +196,11 @@ function db(): Promise<IDBDatabase> {
 export const files = {
   async get<T = unknown>(key: string): Promise<T | undefined> {
     const d = await db();
-    return new Promise((res, rej) => { const q = d.transaction("files").objectStore("files").get(key); q.onsuccess = () => res(q.result as T); q.onerror = () => rej(q.error); });
+    return new Promise((res, rej) => { const q = d.transaction("files").objectStore("files").get(key); q.onsuccess = () => { const v = q.result; res((v && v.__blob instanceof ArrayBuffer ? new Blob([v.__blob], { type: v.type }) : v) as T); }; q.onerror = () => rej(q.error); });
   },
   async set(key: string, val: unknown): Promise<void> {
+    // Blob yerine ArrayBuffer: Safari (özellikle gizli sekme) IndexedDB'de Blob saklayamıyor.
+    if (val instanceof Blob) val = { __blob: await val.arrayBuffer(), type: val.type };
     const d = await db();
     return new Promise((res, rej) => { const t = d.transaction("files", "readwrite"); t.objectStore("files").put(val, key); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
   },

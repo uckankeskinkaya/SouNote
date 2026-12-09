@@ -16,7 +16,7 @@ let bad = 0;
 for (const [name, type, dev] of runs) {
   const b = await type.launch(); const ctx = await b.newContext({ ...dev, serviceWorkers: "block" });
   await ctx.addInitScript(() => { try { localStorage.setItem("sn:onboarded", "true"); } catch {} });
-  const page = await ctx.newPage(); const errs = []; page.on("pageerror", (e) => errs.push(e.message)); page.on("console", (m) => m.type() === "error" && errs.push(m.text()));
+  const page = await ctx.newPage(); const errs = []; page.on("pageerror", (e) => errs.push("PE " + e.message + " " + (e.stack || "").slice(0, 300))); page.on("console", (m) => errs.push(m.type() + ": " + m.text()));
   try {
     await page.goto(URL + "#/kutuphane"); await page.waitForSelector("#pdf", { state: "attached", timeout: 30000 });
     await page.setInputFiles("#pdf", "/tmp/deneme.pdf"); await page.waitForSelector(".doc", { timeout: 20000 });
@@ -25,7 +25,7 @@ for (const [name, type, dev] of runs) {
     const ok = g.w > 200 && g.n > 500; if (!ok) bad++;
     console.log(`${ok ? "OK " : "HATA"} ${name}: sayfa ${g.w}px, ${g.n} koyu piksel ${g.msg} ${errs.slice(0, 3).join(" | ")}`);
     await page.screenshot({ path: `/tmp/shot-${name.replace(/\W+/g, "_")}.png` });
-  } catch (e) { bad++; console.log(`HATA ${name}: ${e.message.split("\n")[0]} ${errs.slice(0, 3).join(" | ")}`); }
+  } catch (e) { bad++; console.log(`HATA ${name}: ${e.message.split("\n")[0]} ${errs.slice(0, 12).join(" | ")}`); }
   await b.close();
 }
 process.exit(bad ? 1 : 0);

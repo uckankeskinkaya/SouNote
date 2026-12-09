@@ -17,5 +17,9 @@ ve site/tests/app.mjs'e testi konur. Dala push = web canlıya çıkar (site.yml 
 | Yeni gelenler (Drive taraması) | driveauto.ts + scripts/drive-auto.mjs | 13 |
 | Yazı stüdyosu, Speaking, Listening (A–B), pomodoro, genel arama, istatistik + çalışma süresi | writing.ts, listening.ts, pomodoro.ts, search.ts | 4–7 |
 | Kalemle kaydırma düğmesi, Android tarayıcıda kalem | viewer.ts | 14 |
+| Tanıtım (ad, kalem/parmak, tema), ana sayfa modülleri (gizle/sırala), Devam et + temizle/kaldır, hızlı erişim, sınav günü kartı, kayıtlı çalışma düzeni | home.ts | 15 |
+| Haftayı / konuyu / sınavı / bugünü toplu indir (Drive → kütüphane) | home.ts downloadResources | 15 |
+| Defter kapakları, klasör rengi, sınav tamamlandı, ayarlarda arama | library.ts, study.ts, main.ts | 15 |
+| Yazılı notta çizim alanı, PDF'e aktar, Deftere çevir | library.ts | 15 |
 
 Web'de olmayanlar (cihaza bağlı): widget, alarm/hatırlatıcı, ML Kit el yazısı, kalem yan düğmesi, uygulama kilidi, otomatik yedek klasörü, Drive klasörü bağlama.

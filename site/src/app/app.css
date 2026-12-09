@@ -196,8 +196,8 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; margi
 .tp-dotted, .doc .tp-dotted { background: radial-gradient(#BFC3CC 1px, #fff 1.2px) 0 0 / 8px 8px; }
 .tp-cornell, .doc .tp-cornell { background: linear-gradient(90deg, #0000 28%, #9AA6D8 28% 29%, #0000 29%), linear-gradient(#0000 80%, #9AA6D8 80% 81%, #fff 81%), repeating-linear-gradient(#fff 0 9px, #E2E5EC 9px 10px); }
 .tp-blank { background: #fff; }
-.tpl { display: flex; gap: 12px; flex-wrap: wrap; } .tpl label { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); font-weight: 500; font-size: 13px; cursor: pointer; }
-.tpl input { position: absolute; opacity: 0; } .tpl input:checked + .tp { outline: 3px solid var(--accent); outline-offset: 1px; }
+.tpl { display: flex; gap: 12px; flex-wrap: wrap; } .tpl label { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); font-weight: 500; font-size: 13px; cursor: pointer; position: relative; }
+.tpl input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .tpl input:checked + .tp { outline: 3px solid var(--accent); outline-offset: 1px; }
 .seg.wrap { flex-wrap: wrap; } .seg a { cursor: pointer; }
 .ntitle { width: 100%; font: inherit; font-size: 22px; font-weight: 700; border: 0; background: none; color: var(--text); padding: 4px 2px; margin-bottom: 8px; }
 .ntools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -290,7 +290,7 @@ mark { background: #FDE68A; color: inherit; border-radius: 3px; }
 .tp-mm, .doc .tp-mm { background: repeating-linear-gradient(#0000 0 9px, #F1B9A6 9px 10px), repeating-linear-gradient(90deg, #fff 0 9px, #F1B9A6 9px 10px); }
 .tp-music, .doc .tp-music { background: repeating-linear-gradient(#fff 0 6px, #9CA3AF 6px 7px, #fff 7px 9px, #9CA3AF 9px 10px, #fff 10px 12px, #9CA3AF 12px 13px, #fff 13px 15px, #9CA3AF 15px 16px, #fff 16px 18px, #9CA3AF 18px 19px, #fff 19px 30px); }
 .tp-iso, .doc .tp-iso { background: radial-gradient(#BFC3CC 1px, #0000 1.2px) 0 0 / 10px 9px, radial-gradient(#BFC3CC 1px, #fff 1.2px) 5px 4.5px / 10px 9px; }
-.papers { display: flex; gap: 10px; } .papers label { cursor: pointer; } .papers input { position: absolute; opacity: 0; } .papers input:checked + .sw { box-shadow: 0 0 0 2px var(--accent); }
+.papers { display: flex; gap: 10px; } .papers label { cursor: pointer; position: relative; } .papers input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .papers input:checked + .sw { box-shadow: 0 0 0 2px var(--accent); }
 .pages.spread { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; column-gap: 10px; }
 body.full main > * { max-width: none; }
 .accents { display: flex; gap: 8px; }
@@ -350,3 +350,20 @@ body:not(.full) main > :nth-child(n+6) { animation-delay: .2s; }
 .nav a.on .i { animation: snPop .3s ease both; }
 .num.cur { animation: pulse 1.8s ease-in-out 2; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Bugün modülleri, kapaklar, çizim */
+.examday { padding: 14px; border-left: 4px solid var(--c); } .examday .edh { display: flex; gap: 12px; align-items: center; } .examday .t { font-weight: 700; font-size: 17px; }
+.examday .chips { margin: 10px 0 4px; } .examday .actions { margin-top: 10px; }
+.cont { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.cdoc { position: relative; display: flex; flex-direction: column; gap: 6px; } .cdoc .t { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cdoc .cover { aspect-ratio: 3/4; } .cdoc .x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--surface) 85%, transparent); display: grid; place-items: center; color: var(--text2); cursor: pointer; }
+.cdoc .x .i, .chip.setup .x .i { width: 14px; height: 14px; }
+.chip.setup { display: inline-flex; padding: 0; } .chip.setup button { border: 0; background: none; color: inherit; font: inherit; display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; cursor: pointer; } .chip.setup .x { padding: 6px 8px 6px 0; }
+.fcolors { display: flex; gap: 6px; align-items: center; margin: -4px 0 12px; flex-wrap: wrap; } .seg a .dot { margin-right: 6px; }
+.cover.covered { background: linear-gradient(135deg, var(--cv), color-mix(in srgb, var(--cv) 70%, #000)); color: #fff; display: flex; align-items: flex-end; padding: 10px; font-weight: 700; font-size: 13px; line-height: 1.25; border-left: 6px solid color-mix(in srgb, var(--cv) 60%, #000); }
+.sketchimg { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; cursor: pointer; }
+.sheet.wide { max-width: 860px; } .sketchpad { width: 100%; aspect-ratio: 1000/560; border: 1px solid var(--line); border-radius: 10px; touch-action: none; background: #fff; }
+.onboard .dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; } .onboard .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: .2s; } .onboard .dots i.on { background: var(--accent); width: 20px; border-radius: 4px; }
+.donechk { margin: 12px 0; } .iconbtn.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sh .links { font-size: 14px; color: var(--text2); } .chkrow { display: flex; gap: 10px; align-items: center; }
+.cdoc .cover { border-radius: 12px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; overflow: hidden; } .cdoc .cover img { width: 100%; height: 100%; object-fit: cover; }

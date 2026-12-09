@@ -1,6 +1,12 @@
 // Kütüphane (PDF'ler, defterler, klasörler, çöp kutusu) ve yazılı notlar. PDF'ler IndexedDB'de, liste localStorage'da.
 import { DAY, esc, files, header, icon, markActive, md, MONTHS, store, toast, uid } from "./core";
 import type { View } from "./main";
+import { isQuick, toggleQuick } from "./home";
+
+/** Defter kapak renkleri (Android Covers) ve klasör renkleri (UserFolder.color). */
+export const COVERS = ["#3346D3", "#0F766E", "#B45309", "#BE185D", "#7C3AED", "#334155"];
+const covers = () => store.get<Record<string, string>>("covers", {});
+const folderColors = () => store.get<Record<string, string>>("folderColors", {});
 
 export type Template = "blank" | "lined" | "grid" | "dotted" | "cornell" | "mm" | "music" | "iso" | "weekly" | "vocab";
 export interface Doc { id: string; title: string; type: "pdf" | "notebook"; template?: Template; pages?: number; landscape?: boolean; canvas?: boolean; paper?: string; folder?: string; tags?: string[]; created: number; opened: number; deleted?: number }
@@ -51,11 +57,12 @@ export function libraryView(): View {
     <label class="checks"><label><input type="checkbox" id="land"> Yatay</label><label><input type="checkbox" id="canvas"> Sonsuz tuval (tek büyük sayfa)</label></label>
     <div class="actions"><button class="btn" id="nbok">Oluştur</button></div>
   </div>
-  ${folders.length ? `<nav class="seg wrap"><a class="${sel ? "" : "on"}" data-f="">Hepsi</a>${folders.map((f) => `<a class="${f === sel ? "on" : ""}" data-f="${esc(f)}">${esc(f)}</a>`).join("")}</nav>` : ""}
+  ${folders.length ? `<nav class="seg wrap"><a class="${sel ? "" : "on"}" data-f="">Hepsi</a>${folders.map((f) => `<a class="${f === sel ? "on" : ""}" data-f="${esc(f)}">${folderColors()[f] ? `<i class="dot" style="background:${folderColors()[f]}"></i>` : ""}${esc(f)}</a>`).join("")}</nav>
+  ${sel ? `<div class="fcolors"><span class="s">"${esc(sel)}" rengi</span>${["", ...COVERS].map((c) => `<button class="sw ${(folderColors()[sel] ?? "") === c ? "on" : ""}" data-fc="${c}" style="background:${c || "var(--surface)"}" aria-label="${c ? "Klasör rengi" : "Renksiz"}">${c ? "" : "∅"}</button>`).join("")}</div>` : ""}` : ""}
   ${live.length > 1 ? `<div class="libbar"><div class="searchbox">${icon("search")}<input id="lq" type="search" placeholder="Belgelerde ara"></div>
     <select id="sort" aria-label="Sırala"><option value="opened" ${sort === "opened" ? "selected" : ""}>Son açılan</option><option value="created" ${sort === "created" ? "selected" : ""}>Eklenen</option><option value="title" ${sort === "title" ? "selected" : ""}>Ad</option></select></div>` : ""}
   ${tags.length ? `<div class="chips tags"><a class="chip ${tag ? "off" : ""}" data-tag="">Tüm etiketler</a>${tags.map((t) => `<a class="chip ${t === tag ? "" : "off"}" data-tag="${esc(t)}">#${esc(t)}</a>`).join("")}</div>` : ""}
-  ${shown.length ? `<div class="docs">${shown.map((d) => `<div class="doc" data-title="${esc(d.title.toLocaleLowerCase("tr"))} ${esc((d.tags ?? []).join(" ").toLocaleLowerCase("tr"))}"><a href="#/belge/${d.id}" class="cover ${d.type === "notebook" ? "tp-" + (d.template ?? "lined") : "pdfc"}" data-thumb="${d.id}">${d.type === "pdf" ? icon("pdf") : ""}</a>
+  ${shown.length ? `<div class="docs">${shown.map((d) => `<div class="doc" data-title="${esc(d.title.toLocaleLowerCase("tr"))} ${esc((d.tags ?? []).join(" ").toLocaleLowerCase("tr"))}">${covers()[d.id] ? `<a href="#/belge/${d.id}" class="cover covered" style="--cv:${covers()[d.id]}"><span>${esc(d.title)}</span></a>` : `<a href="#/belge/${d.id}" class="cover ${d.type === "notebook" ? "tp-" + (d.template ?? "lined") : "pdfc"}" data-thumb="${d.id}">${d.type === "pdf" ? icon("pdf") : ""}</a>`}
       <div class="meta"><a href="#/belge/${d.id}" class="t">${esc(d.title)}</a><div class="s">${d.type === "pdf" ? "PDF" : "Defter"} · ${when(d.opened)}${d.folder ? " · " + esc(d.folder) : ""}${(d.tags ?? []).map((t) => ` <span class="tag">#${esc(t)}</span>`).join("")}</div></div>
       <button class="iconbtn sm" data-menu="${d.id}" aria-label="Menü">${icon("more")}</button></div>`).join("")}</div>`
       : `<div class="card pad center"><p class="t">Kütüphanen boş</p><p class="s">Ders PDF'lerini Drive'dan indirip buraya ekle, ya da boş bir defter aç. Hepsi bu cihazda saklanır.</p></div>`}
@@ -99,6 +106,7 @@ export function libraryView(): View {
         const url = await files.get<string>("thumb:" + el.dataset.thumb);
         if (url) { el.innerHTML = `<img src="${url}" alt="">`; el.classList.add("hasthumb"); }
       });
+      root.querySelectorAll<HTMLElement>("[data-fc]").forEach((b) => b.addEventListener("click", () => { const m = folderColors(); if (b.dataset.fc) m[sel] = b.dataset.fc; else delete m[sel]; store.set("folderColors", m); rerender(); }));
       root.querySelectorAll<HTMLElement>("[data-f]").forEach((a) => a.addEventListener("click", () => { store.set("libFolder", a.dataset.f); rerender(); }));
       root.querySelectorAll<HTMLElement>("[data-restore]").forEach((b) => b.addEventListener("click", () => { saveDocs(docs().map((d) => (d.id === b.dataset.restore ? { ...d, deleted: undefined } : d))); rerender(); }));
       root.querySelectorAll<HTMLElement>("[data-purge]").forEach((b) => b.addEventListener("click", async () => {
@@ -164,6 +172,8 @@ function docMenu(id: string, done: () => void) {
     <label class="field"><span>Ad</span><input id="mt" value="${esc(d.title)}"></label>
     <label class="field"><span>Klasör</span><input id="mf" value="${esc(d.folder ?? "")}" placeholder="Ör. Grammar"></label>
     <label class="field"><span>Etiketler</span><input id="mtag" value="${esc((d.tags ?? []).join(", "))}" placeholder="Ör. quiz2, tekrar (virgülle ayır)"></label>
+    <div class="field"><span>Kapak</span><div class="papers">${["", ...COVERS].map((c) => `<label title="${c ? "Kapak rengi" : "Kapaksız (ilk sayfa)"}"><input type="radio" name="cover" value="${c}" ${(covers()[id] ?? "") === c ? "checked" : ""}><span class="sw" style="background:${c || "var(--surface)"}">${c ? "" : "∅"}</span></label>`).join("")}</div></div>
+    <label class="checks"><label><input type="checkbox" id="mq" ${isQuick("doc", id) ? "checked" : ""}> Hızlı erişimde göster</label></label>
     <div class="actions"><button class="btn bad" id="del">${icon("trash")}Çöpe at</button><span class="grow"></span><button class="btn ghost" id="cancel">Vazgeç</button><button class="btn" id="ok">Kaydet</button></div></div>`;
   document.body.appendChild(m);
   const close = () => m.remove();
@@ -171,7 +181,10 @@ function docMenu(id: string, done: () => void) {
   m.querySelector("#ok")!.addEventListener("click", () => {
     const t = (m.querySelector("#mt") as HTMLInputElement).value.trim(), f = (m.querySelector("#mf") as HTMLInputElement).value.trim();
     const tg = [...new Set((m.querySelector("#mtag") as HTMLInputElement).value.split(",").map((x) => x.trim().replace(/^#/, "")).filter(Boolean))];
-    saveDocs(docs().map((x) => (x.id === id ? { ...x, title: t || x.title, folder: f || undefined, tags: tg.length ? tg : undefined } : x))); close(); done();
+    saveDocs(docs().map((x) => (x.id === id ? { ...x, title: t || x.title, folder: f || undefined, tags: tg.length ? tg : undefined } : x)));
+    const cv = covers(), c = (m.querySelector("input[name=cover]:checked") as HTMLInputElement | null)?.value ?? ""; if (c) cv[id] = c; else delete cv[id]; store.set("covers", cv);
+    if ((m.querySelector("#mq") as HTMLInputElement).checked !== isQuick("doc", id)) toggleQuick({ type: "doc", id, title: t || d.title });
+    close(); done();
   });
   m.querySelector("#del")!.addEventListener("click", () => { saveDocs(docs().map((x) => (x.id === id ? { ...x, deleted: Date.now() } : x))); close(); toast("Çöp kutusuna taşındı"); done(); });
 }
@@ -183,7 +196,7 @@ export function textNoteView(id: string): View {
   return {
     html: `${header(n.title || "Yazılı not", "Otomatik kaydedilir", "#/kutuphane", `<button class="iconbtn" id="pin" aria-label="Sabitle">${n.pinned ? "📌" : icon("plus")}</button><button class="iconbtn" id="del" aria-label="Sil">${icon("trash")}</button>`)}
   <input class="ntitle" id="title" placeholder="Başlık" value="${esc(n.title)}">
-  <div class="ntools"><button data-ins="# ">Başlık</button><button data-ins="**kalın**">Kalın</button><button data-ins="- ">Madde</button><button data-ins="[ ] ">Yapılacak</button><button data-date>Tarih</button><button id="prev">Önizle</button><button id="share">${icon("download")}İndir</button></div>
+  <div class="ntools"><button data-ins="# ">Başlık</button><button data-ins="**kalın**">Kalın</button><button data-ins="- ">Madde</button><button data-ins="[ ] ">Yapılacak</button><button data-date>Tarih</button><button id="sketch">${icon("pen")}Çizim</button><button id="prev">Önizle</button><button id="share">${icon("download")}Metin</button><button id="pdfout">${icon("pdf")}PDF</button><button id="tonb">${icon("book")}Deftere çevir</button></div>
   <textarea class="nbody" id="body" placeholder="Yazmaya başla…">${esc(n.body)}</textarea>
   <div class="card pad md hidden" id="preview"></div>`,
     mount(root) {
@@ -195,15 +208,102 @@ export function textNoteView(id: string): View {
       root.querySelector("[data-date]")!.addEventListener("click", () => { const d = new Date(); body.setRangeText(`${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`, body.selectionStart, body.selectionEnd, "end"); save(); });
       root.querySelector("#prev")!.addEventListener("click", () => {
         const p = root.querySelector<HTMLElement>("#preview")!;
-        p.innerHTML = md(body.value.replace(/^\[x\] /gim, "☑ ").replace(/^\[ \] /gm, "☐ "));
+        p.innerHTML = renderNote(body.value);
         p.classList.toggle("hidden"); body.classList.toggle("hidden");
       });
       root.querySelector("#share")!.addEventListener("click", () => {
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([`${title.value}\n\n${body.value}`], { type: "text/plain" })); a.download = (title.value || "not") + ".txt"; a.click();
+      });
+      root.querySelector("#sketch")!.addEventListener("click", () => sketchDialog(null, (sid) => { const pos = body.selectionStart; const pre = pos && body.value[pos - 1] !== "\n" ? "\n" : ""; body.setRangeText(`${pre}${SKETCH}${sid}\n`, pos, pos, "end"); save(); toast("Çizim eklendi · Önizle ile görürsün"); }));
+      root.querySelector("#preview")!.addEventListener("click", (e) => { const im = (e.target as HTMLElement).closest<HTMLElement>("[data-sk]"); if (im) sketchDialog(im.dataset.sk!, () => { root.querySelector<HTMLElement>("#preview")!.innerHTML = renderNote(body.value); }); });
+      root.querySelector("#pdfout")!.addEventListener("click", async () => {
+        const bytes = await notePdf(title.value, body.value);
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" })); a.download = (title.value || "not") + ".pdf"; a.click();
+      });
+      root.querySelector("#tonb")!.addEventListener("click", async () => {
+        const bytes = await notePdf(title.value, body.value);
+        const did = uid();
+        await files.set("pdf:" + did, new Blob([bytes as BlobPart], { type: "application/pdf" }));
+        saveDocs([...docs(), { id: did, title: title.value || "Yazılı not", type: "pdf", folder: "Notlar", created: Date.now(), opened: Date.now() }]);
+        toast("Kütüphaneye PDF olarak eklendi"); location.hash = "#/belge/" + did;
       });
       root.querySelector("#pin")!.addEventListener("click", () => { saveNotes(notes().map((x) => (x.id === id ? { ...x, pinned: !x.pinned } : x))); dispatchEvent(new HashChangeEvent("hashchange")); });
       root.querySelector("#del")!.addEventListener("click", () => { if (!confirm("Not silinsin mi?")) return; saveNotes(notes().filter((x) => x.id !== id)); location.hash = "#/kutuphane"; });
       if (!n.body) body.focus();
     },
   };
+}
+
+// ---------- yazılı notta çizim alanı (Android: gövdede \uFFFCsketch:<id> satırı) ----------
+const SKETCH = "\uFFFCsketch:";
+function renderNote(src: string): string {
+  return src.split(/\n/).reduce<{ html: string[]; buf: string[] }>((acc, line, i, arr) => {
+    const m = line.match(/^\uFFFCsketch:([\w-]+)$/);
+    if (!m) acc.buf.push(line);
+    if (m || i === arr.length - 1) {
+      if (acc.buf.length) acc.html.push(md(acc.buf.join("\n").replace(/^\[x\] /gim, "☑ ").replace(/^\[ \] /gm, "☐ ")));
+      acc.buf = [];
+      if (m) { const url = store.get<string>("sketch:" + m[1], ""); acc.html.push(url ? `<img class="sketchimg" data-sk="${m[1]}" src="${url}" alt="Çizim">` : ""); }
+    }
+    return acc;
+  }, { html: [], buf: [] }).html.join("");
+}
+function sketchDialog(existing: string | null, done: (id: string) => void) {
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="sheet wide"><h3>Çizim</h3><canvas class="sketchpad" width="1000" height="560"></canvas>
+    <div class="actions">${["#17181B", "#1E4BF0", "#C2410C", "#15803D"].map((c, i) => `<button class="sw ${i ? "" : "on"}" data-c="${c}" style="background:${c}" aria-label="Renk"></button>`).join("")}<button class="chip" id="skclear">Temizle</button><span class="grow"></span><button class="btn ghost" id="skno">Vazgeç</button><button class="btn" id="skok">Kaydet</button></div></div>`;
+  document.body.appendChild(m);
+  const cv = m.querySelector("canvas")!, ctx = cv.getContext("2d")!;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (existing) { const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0, cv.width, cv.height); im.src = store.get<string>("sketch:" + existing, ""); }
+  let color = "#17181B", last: [number, number] | null = null;
+  const pt = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * cv.width, ((e.clientY - r.top) / r.height) * cv.height]; };
+  cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); last = pt(e); });
+  cv.addEventListener("pointermove", (e) => {
+    if (!last) return; const p = pt(e);
+    ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineWidth = 2 + 4 * (e.pointerType === "pen" ? e.pressure || 0.5 : 0.5);
+    ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); last = p;
+  });
+  const up = () => { last = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  m.querySelectorAll<HTMLElement>("[data-c]").forEach((b) => b.addEventListener("click", () => { color = b.dataset.c!; m.querySelectorAll("[data-c]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  m.querySelector("#skclear")!.addEventListener("click", () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); });
+  m.querySelector("#skno")!.addEventListener("click", () => m.remove());
+  m.querySelector("#skok")!.addEventListener("click", () => { const id = existing ?? uid(); store.set("sketch:" + id, cv.toDataURL("image/png")); m.remove(); done(id); });
+}
+/** Yazılı notu A4 PDF'e çevirir (Türkçe harfler için sayfalar tuvale çizilip resim olarak gömülür; çizimler de girer). */
+async function notePdf(title: string, body: string): Promise<Uint8Array> {
+  const { PDFDocument } = await import("pdf-lib");
+  const pdf = await PDFDocument.create();
+  const W = 1240, H = 1754, M = 110, LH = 42;
+  const pages: HTMLCanvasElement[] = [];
+  let ctx!: CanvasRenderingContext2D, y = 0;
+  const newPage = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; ctx = c.getContext("2d")!; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#17181B"; pages.push(c); y = M; };
+  newPage();
+  const text = (t: string, font: string, lh: number) => {
+    ctx.font = font; const words = t.split(" "); let line = "";
+    const flush = () => { if (y + lh > H - M) { newPage(); ctx.font = font; } ctx.fillText(line, M, y + lh * 0.75); y += lh; line = ""; };
+    for (const w of words) { const tryL = line ? line + " " + w : w; if (ctx.measureText(tryL).width > W - 2 * M && line) { flush(); line = w; } else line = tryL; }
+    flush();
+  };
+  if (title) { text(title, "bold 52px system-ui, sans-serif", 70); y += 14; }
+  for (const raw of body.split("\n")) {
+    const sk = raw.match(/^\uFFFCsketch:([\w-]+)$/);
+    if (sk) {
+      const url = store.get<string>("sketch:" + sk[1], ""); if (!url) continue;
+      const im = new Image(); im.src = url; await im.decode().catch(() => undefined);
+      const w = W - 2 * M, h = (w * (im.naturalHeight || 560)) / (im.naturalWidth || 1000);
+      if (y + h > H - M) newPage();
+      ctx.drawImage(im, M, y, w, h); y += h + 16; continue;
+    }
+    const plain = raw.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/(^|\s)_([^_]+)_/g, "$1$2").replace(/^\[x\] /i, "☑ ").replace(/^\[ \] /, "☐ ").replace(/^- /, "• ");
+    const hd = raw.match(/^(#{1,3}) (.*)/);
+    if (hd) text(hd[2], `bold ${44 - hd[1].length * 4}px system-ui, sans-serif`, 58);
+    else if (!plain.trim()) y += LH / 2;
+    else text(plain, "30px system-ui, sans-serif", LH);
+  }
+  for (const c of pages) {
+    const png = await pdf.embedPng(c.toDataURL("image/png"));
+    const p = pdf.addPage([595.28, 841.89]); p.drawImage(png, { x: 0, y: 0, width: 595.28, height: 841.89 });
+  }
+  return pdf.save();
 }

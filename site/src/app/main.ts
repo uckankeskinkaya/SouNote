@@ -1,11 +1,12 @@
 // SouNote Web: Android uygulamasının web sürümü. iPhone/iPad'de "Ana ekrana ekle" ile uygulama gibi açılır, çevrimdışı da çalışır (sw.js).
 import "./app.css";
+import { homeSettingsHtml, homeView, mountHomeSettings } from "./home";
 import { assistantView, mountSetup, setupCard } from "./assistant";
 import { cardsView, studyView } from "./cards";
 import { ACCENTS, applyTheme, esc, header, icon, setCatalog, store, toast, files } from "./core";
 import { pill as pomoPill, pomodoroView, tick as pomoTick } from "./pomodoro";
 import { exerciseRunView, exerciseSetupView, practiceRunView, practiceSetupView } from "./practice";
-import { calendarView, coursesView, examView, gradesView, homeView, mapView, notFound, topicView, weeksView, weekView } from "./study";
+import { calendarView, coursesView, examView, gradesView, mapView, notFound, topicView, weeksView, weekView } from "./study";
 
 export interface View { html: string; mount?: (root: HTMLElement) => void; full?: boolean }
 
@@ -37,7 +38,7 @@ const ROUTES: Route[] = [
   [/^\/alistirma-coz$/, () => exerciseRunView()],
   [/^\/kartlar$/, () => cardsView()],
   [/^\/kart-calis$/, () => studyView()],
-  [/^\/ayarlar$/, () => settingsView()],
+  [/^\/ayarlar$/, (_m, q) => settingsView(q.get("b") ?? "")],
   [/^\/pomodoro$/, () => pomodoroView()],
   [/^\/kutuphane$/, lazy(() => import("./library").then((m) => ({ default: () => m.libraryView() })))],
   [/^\/belge\/([\w-]+)(\/yan)?$/, lazy(() => import("./viewer").then((m) => ({ default: (mm: RegExpMatchArray) => m.viewerView(mm[1], !!mm[2]) })))],
@@ -73,16 +74,18 @@ async function render() {
 }
 
 // ---------- ayarlar ----------
-function settingsView(): View {
+function settingsView(jump = ""): View {
   const name = store.get("userName", "");
   return {
     html: `${header("Ayarlar", "SouNote Web")}
+  <div class="searchbox">${icon("search")}<input id="sq" type="search" placeholder="Ayarlarda ara"></div>
   <section><div class="sh"><h2>Profil</h2></div><div class="card list form"><label class="row"><div class="grow"><div class="t">Adın</div><div class="s">Karşılamada görünür</div></div><input id="name" value="${esc(name)}" placeholder="Adın" style="width:140px"></label></div></section>
   <section><div class="sh"><h2>Görünüm</h2></div><div class="card list form">
     <div class="row"><div class="grow"><div class="t">Tema</div></div><div class="seg mini" id="theme">${[["system", "Sistem"], ["light", "Açık"], ["dark", "Koyu"]].map(([k, l]) => `<a data-k="${k}" class="${store.get("theme", "system") === k ? "on" : ""}">${l}</a>`).join("")}</div></div>
     <div class="row"><div class="grow"><div class="t">Vurgu rengi</div><div class="s">${esc((ACCENTS.find((a) => a[0] === store.get("accent", "electric")) ?? ACCENTS[0])[1])}</div></div><div class="accents">${ACCENTS.map(([k, l, c]) => `<button class="sw ${store.get("accent", "electric") === k ? "on" : ""}" data-acc="${k}" title="${l}" aria-label="${l}" style="background:${c}"></button>`).join("")}</div></div>
   </div></section>
   <section><div class="sh"><h2>Asistan</h2></div>${setupCard()}</section>
+  ${homeSettingsHtml()}
   <section><div class="sh"><h2>Yedekleme</h2></div><div class="card list">
     <button class="row btnrow" id="export">${icon("download", "i ri")}<div class="grow"><div class="t">Yedeği indir</div><div class="s">Kartlar, notlar, defterler, PDF'ler ve ayarlar tek dosyada</div></div></button>
     <label class="row btnrow">${icon("upload", "i ri")}<div class="grow"><div class="t">Yedekten geri yükle</div><div class="s">Bu cihazdaki verilerin üstüne yazar</div></div><input type="file" id="import" accept=".json,application/json" hidden></label>
@@ -94,6 +97,16 @@ function settingsView(): View {
   </div></section>`,
     mount(root) {
       mountSetup(root);
+      mountHomeSettings(root, () => dispatchEvent(new HashChangeEvent("hashchange")));
+      if (jump) setTimeout(() => root.querySelector("#" + jump)?.scrollIntoView({ block: "start" }), 50);
+      root.querySelector<HTMLInputElement>("#sq")!.addEventListener("input", (e) => {
+        const q = (e.target as HTMLInputElement).value.trim().toLocaleLowerCase("tr");
+        root.querySelectorAll<HTMLElement>("section").forEach((sec) => {
+          let any = false;
+          sec.querySelectorAll<HTMLElement>(".row").forEach((r) => { const hit = !q || (sec.querySelector("h2")?.textContent + " " + r.textContent).toLocaleLowerCase("tr").includes(q); r.hidden = !hit; any ||= hit; });
+          sec.hidden = !!q && !any;
+        });
+      });
       root.querySelectorAll<HTMLElement>("#theme a").forEach((a) => a.addEventListener("click", () => { store.set("theme", a.dataset.k); applyTheme(); dispatchEvent(new HashChangeEvent("hashchange")); }));
       root.querySelectorAll<HTMLElement>("[data-acc]").forEach((b) => b.addEventListener("click", () => { store.set("accent", b.dataset.acc); applyTheme(); dispatchEvent(new HashChangeEvent("hashchange")); }));
       root.querySelector<HTMLInputElement>("#name")!.addEventListener("change", (e) => store.set("userName", (e.target as HTMLInputElement).value.trim()));

@@ -1186,6 +1186,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
           ${row("ring", "pen", prefs.penRing !== false ? "Kalem halkasını kapat" : "Kalem halkasını aç", "Kalemle kıpırdatmadan basılı tutunca araç ve renk halkası")}
           ${row("history", "undo", "Not geçmişi", `Sayfa ${cp + 1}'in önceki hâlleri`)}
           ${row("snap", "shape", prefs.snap !== false ? "Şekil düzeltmeyi kapat" : "Şekil düzeltmeyi aç", "Kalemle çizip bekletince çizgi, daire, dikdörtgen ya da üçgene döner")}
+          ${!side ? row("setup", "bookmark", "Çalışma düzenini kaydet", "Bu belge (ve yandaki belge) Bugün'den tek dokunuşla açılır") : ""}
           ${innerWidth >= 840 ? row("split", "book", document.querySelector(".sidepane") ? "Yan belgeyi kapat" : "Yan yana belge aç", "İkinci bir belgeyi sağda aç (salt okunur)") : ""}
           ${row("reading", "book", prefs.reading ? "Okuma modunu kapat" : "Okuma modu", "Araçlar gizlenir; kalem de sayfayı kaydırır")}
           ${row("fullscreen", "slides", document.fullscreenElement ? "Tam ekrandan çık" : "Tam ekran")}
@@ -1231,6 +1232,11 @@ export async function viewerView(id: string, side = false): Promise<View> {
           if (a === "audio") audioDialog();
           if (a === "night") { prefs.night = !prefs.night; savePrefs(); pagesEl.classList.toggle("night", prefs.night); }
           if (a === "pomodoro") location.hash = "#/pomodoro";
+          if (a === "setup") {
+            const other = document.querySelector(".sidepane") ? store.get<Record<string, string>>("sideDoc", {})[id] : undefined;
+            const t = prompt("Çalışma düzeninin adı", doc.title + (other ? " + " + (docs().find((x) => x.id === other)?.title ?? "") : ""));
+            if (t !== null) { (await import("./home")).saveStudySetup({ title: t.trim().slice(0, 40) || doc.title, doc: id, ...(other ? { side: other } : {}) }); toast("Bugün'e eklendi"); }
+          }
           if (a === "split") { if (document.querySelector(".sidepane")) closeSide(); else sideDialog(); }
           if (a === "ruler" || a === "protractor") { guide.kind = guide.kind === a ? null : a; guide.cx = innerWidth / 2; guide.cy = innerHeight / 2 + (a === "protractor" ? 60 : 0); guide.a = 0; paintGuide(); }
           if (a === "ring") { prefs.penRing = prefs.penRing === false; savePrefs(); toast(prefs.penRing ? "Kalem halkası açık" : "Kalem halkası kapalı"); }
@@ -1340,6 +1346,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
       requestAnimationFrame(() => {
         if (isCanvas) { const v = store.get<Record<string, { z: number; x: number; y: number }>>("canvasView", {})[id]; if (v) zoom = Math.max(minZ(), Math.min(4, v.z)); layout(); if (v) { scrollTo(0, v.y); pagesEl.scrollLeft = v.x; } fitRegion(0, true); renderBg(0); drawInk(0); onScroll(); return; }
         layout(); if (startPage > 0) goPage(startPage); onScroll();
+        const pend = store.get<string>("pendingSide", ""); if (pend && !side) { store.del("pendingSide"); if (innerWidth >= 840) openSide(pend); }
       });
       const ro = new ResizeObserver(() => { rendered.clear(); layout(); }); ro.observe(pagesEl);
       // sayfadan çıkınca dinleyicileri bırak

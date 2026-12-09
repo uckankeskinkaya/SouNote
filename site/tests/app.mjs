@@ -5,6 +5,7 @@ import { readFile, mkdir } from "node:fs/promises";
 import { execSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -92,12 +93,14 @@ async function routeAI(ctx) {
 const browser = await chromium.launch();
 const errors = [];
 async function newPage(opts = {}) {
-  const ctx = await browser.newContext(opts);
-  await ctx.addInitScript(() => {
-    const fixed = new Date("2026-12-09T10:00:00").getTime(); const D = Date;
+  const { onboard, now, ...copts } = opts;
+  const ctx = await browser.newContext(copts);
+  if (!onboard) await ctx.addInitScript(() => { if (localStorage.getItem("sn:onboarded") == null) localStorage.setItem("sn:onboarded", "true"); });
+  await ctx.addInitScript((now) => {
+    const fixed = new Date(now || "2026-12-09T10:00:00").getTime(); const D = Date;
     class FD extends D { constructor(...a) { super(...(a.length ? a : [fixed + (performance.now() | 0)])); } static now() { return fixed + (performance.now() | 0); } }
     window.Date = FD;
-  });
+  }, now);
   await routeAI(ctx);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
@@ -288,7 +291,7 @@ if (process.env.ONLY10) { } else {
 
   // defter
   await page.goto(BASE + "#/kutuphane"); await page.waitForTimeout(200);
-  await page.click("#nb"); await page.fill("#nbname", "Grammar defteri"); await page.click('input[value="grid"]', { force: true }); await page.click("#nbok");
+  await page.click("#nb"); await page.fill("#nbname", "Grammar defteri"); await page.click('input[value="grid"]'); await page.click("#nbok");
   await page.waitForSelector(".page canvas.bg"); await page.waitForTimeout(400);
   const gridDrawn = await page.evaluate(() => { const c = document.querySelector(".page .bg"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 240) n++; return n; });
   check("defter kareli şablonla açıldı", gridDrawn > 1000);
@@ -864,6 +867,105 @@ if (process.env.ONLY10) { } else {
   check("kalem sürükleyince sayfa kayıyor, çizmiyor", y1 > y0 + 100 && n2 === n1, `${y0} → ${y1}, çizgi ${n2}`);
   await page.click("#penpan"); await page.waitForTimeout(200);
   check("tekrar basınca kaleme dönüyor", await page.evaluate(() => document.querySelector('[data-tool="pen"]').classList.contains("on")));
+  await ctx.close();
+}
+
+// ---------- 15. Bugün modülleri, hızlı erişim, sınav günü, çalışma düzeni, kapak, çizim, toplu indirme ----------
+{
+  console.log("\n15. Bugün, kütüphane, yazılı not, takvim ekleri");
+  const catalog = JSON.parse(fs.readFileSync(path.join(DOCS, "app/catalog.json"), "utf8"));
+  // tanıtım
+  {
+    const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 }, onboard: true });
+    await page.goto(BASE + "#/"); await page.waitForSelector(".onboard");
+    check("ilk açılışta tanıtım", await page.isVisible(".onboard"));
+    await page.click("#obnext"); await page.fill("#obname", "Deniz"); await page.click("#obnext");
+    await page.check('input[name=obpen][value=finger]'); await page.click("#obnext"); await page.click("#obnext"); await page.waitForTimeout(300);
+    const t = await page.textContent("main h1");
+    const pen = await page.evaluate(() => JSON.parse(localStorage.getItem("sn:pen") || "{}"));
+    check("tanıtım adı ve parmakla çizimi kaydediyor", t.includes("Deniz") && pen.finger === true && !(await page.isVisible(".onboard")), t);
+    await page.reload(); await page.waitForTimeout(400);
+    check("tanıtım bir kez çıkıyor", !(await page.isVisible(".onboard")));
+    await ctx.close();
+  }
+  // sınav günü kartı
+  {
+    const ex = catalog.exams.find((e) => e.topics?.length && !/ödev|task/i.test(e.kind + e.title)) ?? catalog.exams[0];
+    const iso = ex.date;
+    const at = new Date(`${iso}T${ex.time || "09:00"}:00`); at.setHours(at.getHours() - 10);
+    const pad = (n) => String(n).padStart(2, "0");
+    const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 }, now: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}:00` });
+    await page.goto(BASE + "#/"); await page.waitForTimeout(500);
+    const card = await page.locator(".examday").textContent().catch(() => "");
+    check("sınav günü kartı (36 saat kala)", card.includes(ex.title) && card.includes("Kart tekrarı"), `${ex.title} · ${card.slice(0, 80).replace(/\s+/g, " ")}`);
+    await ctx.close();
+  }
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+  // ana sayfa modülleri
+  await page.goto(BASE + "#/ayarlar?b=ana"); await page.waitForSelector("[data-hmod=start]");
+  await page.uncheck("[data-hmod=start]"); await page.click("[data-hup=stats]"); await page.waitForTimeout(200);
+  await page.goto(BASE + "#/"); await page.waitForTimeout(300);
+  let main = await page.textContent("main");
+  check("ana sayfa modülü gizleniyor", !main.includes("Hızlı başla"));
+  await page.goto(BASE + "#/ayarlar"); await page.waitForSelector("#hreset"); await page.click("#hreset"); await page.waitForTimeout(200);
+  await page.fill("#sq", "vurgu"); await page.waitForTimeout(100);
+  const vis = await page.$$eval("main section", (ss) => ss.filter((s) => !s.hidden).map((s) => s.querySelector("h2")?.textContent));
+  check("ayarlarda arama", vis.length === 1 && vis[0] === "Görünüm", vis.join(","));
+  // hızlı erişim (konu) ve hafta toplu indirme
+  const pdfBytes = fs.readFileSync(path.join(OUT, "araclar.pdf"));
+  await ctx.route(/drive\.google\.com\/uc\?export=download/, (r) => r.fulfill({ status: 200, contentType: "application/pdf", body: pdfBytes, headers: { "access-control-allow-origin": "*" } }));
+  const tp = catalog.courses.flatMap((c) => c.topics).find((t) => t.resources.some((r) => r.kind === "pdf" && r.url));
+  await page.goto(BASE + "#/konu/" + tp.id); await page.waitForSelector("#quick"); await page.click("#quick");
+  const wk = catalog.weekItems?.length ? 12 : 1;
+  await page.goto(BASE + "#/hafta/" + wk); await page.waitForTimeout(300);
+  if (await page.isVisible("#dlall")) {
+    await page.click("#dlall"); await page.waitForFunction(() => /kütüphanende/.test(document.querySelector("#dlall")?.textContent ?? ""), null, { timeout: 20000 }).catch(() => undefined);
+    const dl = await page.evaluate(() => JSON.parse(localStorage.getItem("sn:docs") || "[]").filter((d) => /^Hafta/.test(d.folder || "")).length);
+    check("haftanın PDF'leri kütüphaneye iniyor", dl > 0, `${dl} PDF · ${await page.textContent("#dlall")}`);
+  } else check("haftanın PDF'leri kütüphaneye iniyor", false, "düğme yok");
+  await page.goto(BASE + "#/"); await page.waitForTimeout(300);
+  main = await page.textContent("main");
+  check("hızlı erişim kartı Bugün'de", main.includes("Hızlı erişim") && main.includes(tp.name));
+  // devam et + temizle
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#nb");
+  await page.click("#nb"); await page.fill("#nbname", "Kapaklı"); await page.click("#nbok"); await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(400);
+  // çalışma düzeni
+  await page.click("#menu"); await page.click('[data-a="setup"]'); await page.waitForTimeout(300);
+  await page.goto(BASE + "#/"); await page.waitForTimeout(400);
+  main = await page.textContent("main");
+  check("Devam et kartı", (await page.locator(".cdoc").count()) >= 1 && main.includes("Kapaklı"));
+  check("kayıtlı çalışma düzeni Bugün'de", (await page.locator("[data-setup]").count()) === 1);
+  await page.click("[data-setup]"); await page.waitForTimeout(500);
+  check("çalışma düzeni belgeyi açıyor", /#\/belge\//.test(page.url()));
+  await page.goto(BASE + "#/"); await page.waitForTimeout(300);
+  await page.click("#rclear"); await page.waitForTimeout(300);
+  check("son açılanlar temizleniyor", (await page.locator(".cdoc").count()) === 0);
+  // kapak + klasör rengi
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("[data-menu]");
+  const kid = await page.evaluate(() => JSON.parse(localStorage.getItem("sn:docs")).find((d) => d.title === "Kapaklı").id);
+  await page.click(`[data-menu="${kid}"]`); await page.fill("#mf", "Dersler"); await page.check('input[name=cover][value="#0F766E"]'); await page.check("#mq"); await page.click("#ok"); await page.waitForTimeout(300);
+  check("defter kapağı", (await page.locator(".cover.covered").count()) === 1);
+  await page.click('[data-f="Dersler"]'); await page.waitForTimeout(200); await page.click('[data-fc="#BE185D"]'); await page.waitForTimeout(200);
+  check("klasör rengi", (await page.locator('.seg a[data-f="Dersler"] .dot').count()) === 1);
+  // sınav tamamlandı
+  const ex2 = catalog.exams.find((e) => e.date > "2026-12-09") ?? catalog.exams.at(-1);
+  await page.goto(BASE + "#/sinav/" + ex2.id); await page.waitForSelector("#exdone"); await page.check("#exdone");
+  await page.goto(BASE + "#/takvim"); await page.waitForTimeout(300);
+  check("tamamlanan sınav ayrı bölümde", (await page.textContent("main")).includes("Tamamlananlar"));
+  // yazılı not: çizim + Deftere çevir
+  await page.goto(BASE + "#/kutuphane"); await page.click("#note"); await page.waitForSelector("#body");
+  await page.fill("#title", "Çizimli not"); await page.fill("#body", "# Başlık\nşığüöç İ metin\n");
+  await page.click("#sketch"); await page.waitForSelector(".sketchpad");
+  const bb = await page.locator(".sketchpad").boundingBox();
+  await page.mouse.move(bb.x + 40, bb.y + 40); await page.mouse.down(); await page.mouse.move(bb.x + 200, bb.y + 120, { steps: 8 }); await page.mouse.up();
+  await page.click("#skok"); await page.waitForTimeout(200);
+  const body = await page.inputValue("#body");
+  check("çizim notun içine ekleniyor", body.includes("￼sketch:"));
+  await page.click("#prev"); await page.waitForTimeout(200);
+  check("önizlemede çizim görünüyor", (await page.locator("#preview img.sketchimg").count()) === 1);
+  await page.click("#tonb"); await page.waitForURL(/#\/belge\//, { timeout: 15000 }).catch(() => undefined); await page.waitForTimeout(800);
+  const nb = await page.evaluate(() => JSON.parse(localStorage.getItem("sn:docs")).find((d) => d.title === "Çizimli not"));
+  check("Deftere çevir: PDF olarak kütüphanede", !!nb && nb.folder === "Notlar" && (await page.locator(".page").count()) >= 1);
   await ctx.close();
 }
 

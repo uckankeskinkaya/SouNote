@@ -1,9 +1,10 @@
 // Bugün, Haftalar, Dersler, Takvim, sınav ayrıntısı ve not ortalaması.
 import {
-  cat, Course, daysLeft, esc, Exam, examType, fmtDate, header, icon, kindIcon, KIND, MONTHS, parseDate, Resource, store, streak,
-  studyCourses, T, Topic, topicById, upcoming, weekOf, weekRange, weekResources, weeks, WEEKDAYS, DAYS,
+  cat, Course, daysLeft, esc, Exam, examType, fmtDate, header, icon, kindIcon, KIND, MONTHS, parseDate, Resource, store,
+  studyCourses, T, Topic, topicById, weekOf, weekRange, weekResources, weeks, WEEKDAYS, DAYS,
 } from "./core";
 import type { View } from "./main";
+import { bindDownloadAll, isQuick, toggleQuick } from "./home";
 
 export function resourceRow(r: Resource, prefix = ""): string {
   const k = KIND[r.kind] ?? r.kind.toUpperCase();
@@ -18,37 +19,6 @@ export function examRow(e: Exam): string {
   const d = parseDate(e.date, e.time);
   const left = daysLeft(e);
   return `<a class="row" href="#/sinav/${e.id}"><span class="badge" style="--c:${t.color}">${icon(t.icon)}</span><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${fmtDate(d)}${e.slot ? " · " + esc(e.slot) : e.time ? " · " + e.time : ""} · ${t.label}</div></div><span class="${left === "Bugün" ? "pill" : "left"}" style="--c:${t.color}">${left}</span></a>`;
-}
-
-export function homeView(): View {
-  const now = new Date();
-  const w = weekOf(now);
-  const h = now.getHours();
-  const name = store.get("userName", "");
-  const hello = (h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar") + (name ? `, ${name}` : "");
-  const dayIdx = now.getDay();
-  const today = dayIdx >= 1 && dayIdx <= 5 ? weekResources(w).get(dayIdx) ?? [] : [];
-  const ups = upcoming(4);
-  const due = store.get<{ due: number }[]>("cards", []).filter((c) => c.due <= Date.now()).length;
-  const st = streak();
-  return { html: `${header(hello, `${now.getDate()} ${MONTHS[now.getMonth()]} ${WEEKDAYS[dayIdx]}${w > 0 ? " · Hafta " + w : ""}`, "", `<a class="iconbtn" href="#/ara" aria-label="Ara">${icon("search")}</a>`)}
-  ${today.length ? `<section><div class="sh"><h2>Bugün derste</h2><span class="links"><a href="#/hafta/${w}">Tüm hafta</a> · <a class="more" href="#/calis">Tüm haftalar (1–${Math.max(...weeks())})</a></span></div><div class="card list">${today.map((r) => resourceRow(r)).join("")}</div></section>` :
-    w > 0 ? `<section><div class="sh"><h2>Bu hafta</h2><a class="more" href="#/calis">Tüm haftalar (1–${Math.max(...weeks())})</a></div><a class="card cta" href="#/hafta/${w}"><div><div class="t">Hafta ${w} kaynakları</div><div class="s">${weekRange(w)}</div></div>${icon("next", "i chev")}</a></section>` : ""}
-  <section><div class="sh"><h2>Yaklaşanlar</h2><a href="#/takvim">Takvim</a></div><div class="card list">${ups.map(examRow).join("") || `<div class="empty">Yaklaşan sınav yok</div>`}</div></section>
-  <section><div class="sh"><h2>Hızlı başla</h2></div><div class="tiles">
-    <a class="tile" href="#/deneme">${icon("quiz")}<span>Deneme sınavı</span></a>
-    <a class="tile" href="#/alistirma">${icon("task")}<span>Alıştırma</span></a>
-    <a class="tile" href="#/asistan">${icon("spark")}<span>Asistan</span></a>
-    <a class="tile" href="#/kartlar">${icon("cards")}<span>Bilgi kartları${due ? ` <b class="cnt">${due}</b>` : ""}</span></a>
-    <a class="tile" href="#/yazi">${icon("pen")}<span>Yazı stüdyosu</span></a>
-    <a class="tile" href="#/kutuphane">${icon("folder")}<span>Kütüphane</span></a>
-  </div></section>
-  <section><div class="grid2">
-    <a class="card stat" href="#/istatistik"><span class="badge" style="--c:#B45309">${icon("fire")}</span><div><div class="big">${st} gün</div><div class="s">Çalışma serisi</div></div></a>
-    <a class="card stat" href="#/not"><span class="badge" style="--c:#3346D3">${icon("calc")}</span><div><div class="big">Not</div><div class="s">Ortalama ve Gateway</div></div></a>
-  </div></section>
-  <section class="foot"><a class="card cta" href="../"><div><div class="t">Android'de tam uygulama</div><div class="s">Widget, hatırlatıcı ve el yazısı tanıma Android'de</div></div>${icon("android", "i chev")}</a>
-  <p class="note">Katalog güncellemesi: ${esc(cat.updated)}</p></section>` };
 }
 
 export function weeksView(): View {
@@ -82,10 +52,13 @@ export function weekView(w: number): View {
   const total = [...by.values()].flat().length;
   const n = [...by.entries()].reduce((a, [d, rs]) => a + rs.filter((_, i) => done.has(`${w}:${d}:${i}`)).length, 0);
   return {
-    html: `${header(`Hafta ${w}`, weekRange(w), "#/calis")}
+    html: `${header(`Hafta ${w}`, weekRange(w), "#/calis", `<button class="iconbtn ${isQuick("week", String(w)) ? "on" : ""}" id="quick" aria-label="Hızlı erişime ekle">${icon("bookmark")}</button>`)}
+  ${[...by.values()].flat().some((r) => r.kind === "pdf" && r.url && !r.missing) ? `<div class="actions"><button class="btn ghost" id="dlall">${icon("download")}Haftanın PDF'lerini kütüphaneye indir</button></div>` : ""}
   <div class="card prog"><div class="bar"><i style="width:${total ? (n / total) * 100 : 0}%"></i></div><div class="s">${n}/${total} tamamlandı · kutucuğa dokunarak işaretle</div></div>
   ${order.filter((d) => by.has(d)).map((d) => `<section><div class="sh"><h2>${d === 0 ? "Kendi çalışman" : DAYS[d]}</h2></div><div class="card list">${by.get(d)!.map((r, i) => `<div class="chk"><input type="checkbox" data-k="${w}:${d}:${i}" ${done.has(`${w}:${d}:${i}`) ? "checked" : ""} aria-label="Tamamlandı">${resourceRow(r)}</div>`).join("")}</div></section>`).join("")}`,
     mount(root) {
+      bindDownloadAll(root.querySelector("#dlall"), () => [...by.values()].flat(), `Hafta ${w}`);
+      root.querySelector("#quick")?.addEventListener("click", (e) => (e.currentTarget as HTMLElement).classList.toggle("on", toggleQuick({ type: "week", id: String(w), title: `Hafta ${w}` })));
       root.querySelectorAll<HTMLInputElement>("input[data-k]").forEach((c) => c.addEventListener("change", () => {
         const s = new Set(store.get<string[]>("weekDone", []));
         c.checked ? s.add(c.dataset.k!) : s.delete(c.dataset.k!);
@@ -107,8 +80,11 @@ export function topicView(id: string): View {
   const f = topicById(id);
   if (!f) return notFound();
   const res = [...f.topic.resources].sort((a, b) => (a.week ?? 99) - (b.week ?? 99));
-  return { html: `${header(f.topic.name, f.course.name, "#/dersler")}
-  <div class="actions"><a class="btn" href="#/deneme/${id}">${icon("quiz")}Deneme sınavı</a><a class="btn ghost" href="#/alistirma/${id}">${icon("task")}Alıştırma</a><a class="btn ghost" href="#/asistan?ozet=${id}">${icon("spark")}Asistanla özet</a></div>
+  return { mount: (root) => {
+    bindDownloadAll(root.querySelector("#dlall"), () => res, f.topic.name);
+    root.querySelector("#quick")?.addEventListener("click", (e) => (e.currentTarget as HTMLElement).classList.toggle("on", toggleQuick({ type: "topic", id, title: f.topic.name })));
+  }, html: `${header(f.topic.name, f.course.name, "#/dersler", `<button class="iconbtn ${isQuick("topic", id) ? "on" : ""}" id="quick" aria-label="Hızlı erişime ekle">${icon("bookmark")}</button>`)}
+  <div class="actions"><a class="btn" href="#/deneme/${id}">${icon("quiz")}Deneme sınavı</a><a class="btn ghost" href="#/alistirma/${id}">${icon("task")}Alıştırma</a><a class="btn ghost" href="#/asistan?ozet=${id}">${icon("spark")}Asistanla özet</a>${res.some((r) => r.kind === "pdf" && r.url && !r.missing) ? `<button class="btn ghost" id="dlall">${icon("download")}PDF'leri indir</button>` : ""}</div>
   <div class="card list">${res.map((r) => resourceRow(r, r.week ? `Hafta ${r.week} · ` : "")).join("")}</div>` };
 }
 
@@ -133,12 +109,15 @@ export function recordScore(topic: string, pct: number) {
 export function calendarView(): View {
   const now = Date.now();
   const sorted = [...cat.exams].sort((a, b) => parseDate(a.date, a.time).getTime() - parseDate(b.date, b.time).getTime());
-  const next = sorted.filter((e) => parseDate(e.date, e.time).getTime() + 2 * 3600_000 > now);
-  const past = sorted.filter((e) => !next.includes(e)).reverse();
+  const done = new Set(store.get<string[]>("examDone", []));
+  const next = sorted.filter((e) => !done.has(e.id) && parseDate(e.date, e.time).getTime() + 2 * 3600_000 > now);
+  const finished = sorted.filter((e) => done.has(e.id));
+  const past = sorted.filter((e) => !next.includes(e) && !done.has(e.id)).reverse();
   const legend = Object.values(T).map((t) => `<span class="lg"><i style="background:${t.color}"></i>${t.label}</span>`).join("");
   return { html: `${header("Takvim", "Sınavlar, sunumlar ve ödevler")}
   <div class="legend">${legend}</div>
   <section><div class="sh"><h2>Yaklaşanlar</h2></div><div class="card list">${next.map(examRow).join("") || `<div class="empty">Yaklaşan yok</div>`}</div></section>
+  ${finished.length ? `<section><div class="sh"><h2>Tamamlananlar</h2></div><div class="card list past">${finished.map(examRow).join("")}</div></section>` : ""}
   ${past.length ? `<section><div class="sh"><h2>Geçmiş</h2></div><div class="card list past">${past.map(examRow).join("")}</div></section>` : ""}` };
 }
 
@@ -153,10 +132,14 @@ export function examView(id: string): View {
     html: `${header(e.title, `${fmtDate(d)} ${d.getFullYear()}${e.time ? " · " + e.time : ""}${e.slot ? " · " + e.slot : ""}`, "#/takvim")}
   <div class="card hero" style="--c:${t.color}"><span class="badge big" style="--c:${t.color}">${icon(t.icon)}</span><div><div class="t">${t.label}</div><div class="cd">${daysLeft(e)}</div></div></div>
   ${e.notes ? `<p class="body">${esc(e.notes)}</p>` : ""}
+  <label class="card row donechk"><input type="checkbox" id="exdone" ${store.get<string[]>("examDone", []).includes(id) ? "checked" : ""}><div class="grow"><div class="t">Tamamlandı</div><div class="s">İşaretlenen sınav ve ödevler Yaklaşanlar'dan çıkar</div></div></label>
   ${topics.length ? `<div class="actions"><a class="btn" href="#/deneme?sinav=${id}">${icon("quiz")}Bu sınavın denemesi</a><button class="btn ghost" id="mkplan">${icon("cal")}Çalışma planı yap</button></div>` : ""}
   ${plan.length ? `<section><div class="sh"><h2>Çalışma planın</h2><button class="link" id="delplan">Sil</button></div><div class="card list">${plan.map((p, i) => `<label class="row"><input type="checkbox" data-i="${i}" ${p.done ? "checked" : ""}><div class="grow"><div class="t">${esc(p.task)}</div><div class="s">${esc(p.date)}</div></div></label>`).join("")}</div></section>` : ""}
   ${topics.length ? `<section><div class="sh"><h2>Konular</h2></div><div class="card list">${topics.map(({ course, topic }) => `<a class="row" href="#/konu/${topic.id}"><i class="dot" style="background:${course.color}"></i><div class="grow"><div class="t">${esc(topic.name)}</div><div class="s">${esc(course.name)} · ${topic.resources.length} kaynak</div></div>${icon("next", "i chev")}</a>`).join("")}</div></section>` : ""}`,
     mount(root) {
+      root.querySelector<HTMLInputElement>("#exdone")!.addEventListener("change", (ev) => {
+        const s = new Set(store.get<string[]>("examDone", [])); (ev.target as HTMLInputElement).checked ? s.add(id) : s.delete(id); store.set("examDone", [...s]);
+      });
       root.querySelector("#delplan")?.addEventListener("click", () => { store.del("plan:" + id); location.reload(); });
       root.querySelectorAll<HTMLInputElement>("input[data-i]").forEach((c) => c.addEventListener("change", () => {
         const p = store.get<{ done?: boolean }[]>("plan:" + id, []); p[Number(c.dataset.i)].done = c.checked; store.set("plan:" + id, p);

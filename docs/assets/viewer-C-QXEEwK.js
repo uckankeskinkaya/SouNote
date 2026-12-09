@@ -1,0 +1,1 @@
+import{t as e}from"./app-CeJYWg4O.js";var t=t=>({html:e(t,`Yakında`,`#/`)}),n=e=>t(`Belge`);export{n as viewerView};

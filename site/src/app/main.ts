@@ -40,7 +40,7 @@ const ROUTES: Route[] = [
   [/^\/ayarlar$/, () => settingsView()],
   [/^\/pomodoro$/, () => pomodoroView()],
   [/^\/kutuphane$/, lazy(() => import("./library").then((m) => ({ default: () => m.libraryView() })))],
-  [/^\/belge\/([\w-]+)$/, lazy(() => import("./viewer").then((m) => ({ default: (mm: RegExpMatchArray) => m.viewerView(mm[1]) })))],
+  [/^\/belge\/([\w-]+)(\/yan)?$/, lazy(() => import("./viewer").then((m) => ({ default: (mm: RegExpMatchArray) => m.viewerView(mm[1], !!mm[2]) })))],
   [/^\/not-yaz\/([\w-]+)$/, lazy(() => import("./library").then((m) => ({ default: (mm: RegExpMatchArray) => m.textNoteView(mm[1]) })))],
   [/^\/yazi(?:\/([\w-]+))?$/, lazy(() => import("./writing").then((m) => ({ default: (mm: RegExpMatchArray) => m.writingView(mm[1] ?? "") })))],
   [/^\/konusma$/, lazy(() => import("./writing").then((m) => ({ default: () => m.speakingView() })))],
@@ -159,4 +159,5 @@ async function boot() {
 }
 boot();
 // pomodoro her sayfada sürer: evre geçişi + köşedeki kalan süre
+if (self !== top) document.documentElement.classList.add("embedded"); // yan yana belge bölmesi
 setInterval(() => { pomoTick(); const s = document.getElementById("pomoslot"); if (s) s.innerHTML = location.hash.startsWith("#/pomodoro") ? "" : pomoPill(); }, 1000);

@@ -3,7 +3,7 @@ import { DAY, esc, files, header, icon, markActive, md, MONTHS, store, toast, ui
 import type { View } from "./main";
 
 export type Template = "blank" | "lined" | "grid" | "dotted" | "cornell" | "mm" | "music" | "iso" | "weekly" | "vocab";
-export interface Doc { id: string; title: string; type: "pdf" | "notebook"; template?: Template; pages?: number; landscape?: boolean; paper?: string; folder?: string; tags?: string[]; created: number; opened: number; deleted?: number }
+export interface Doc { id: string; title: string; type: "pdf" | "notebook"; template?: Template; pages?: number; landscape?: boolean; canvas?: boolean; paper?: string; folder?: string; tags?: string[]; created: number; opened: number; deleted?: number }
 export interface Note { id: string; title: string; body: string; updated: number; pinned?: boolean }
 export const TEMPLATES: [Template, string][] = [["blank", "Düz"], ["lined", "Çizgili"], ["grid", "Kareli"], ["dotted", "Noktalı"], ["cornell", "Cornell"], ["mm", "Milimetrik"], ["music", "Müzik"], ["iso", "İzometrik"], ["weekly", "Haftalık"], ["vocab", "Kelime"]];
 /** Defter kâğıt rengi (Android PaperColor). */
@@ -48,7 +48,7 @@ export function libraryView(): View {
     <label class="field"><span>Defter adı</span><input id="nbname" value="Defter ${live.filter((d) => d.type === "notebook").length + 1}"></label>
     <div class="field"><span>Şablon</span><div class="tpl">${TEMPLATES.map(([k, l], i) => `<label><input type="radio" name="tpl" value="${k}" ${i === 1 ? "checked" : ""}><span class="tp tp-${k}"></span>${l}</label>`).join("")}</div></div>
     <div class="field"><span>Kâğıt</span><div class="papers">${PAPERS.map(([c, l], i) => `<label title="${l}"><input type="radio" name="paper" value="${c}" ${i === 0 ? "checked" : ""}><span class="sw" style="background:${c}"></span></label>`).join("")}</div></div>
-    <label class="checks"><label><input type="checkbox" id="land"> Yatay</label></label>
+    <label class="checks"><label><input type="checkbox" id="land"> Yatay</label><label><input type="checkbox" id="canvas"> Sonsuz tuval (tek büyük sayfa)</label></label>
     <div class="actions"><button class="btn" id="nbok">Oluştur</button></div>
   </div>
   ${folders.length ? `<nav class="seg wrap"><a class="${sel ? "" : "on"}" data-f="">Hepsi</a>${folders.map((f) => `<a class="${f === sel ? "on" : ""}" data-f="${esc(f)}">${esc(f)}</a>`).join("")}</nav>` : ""}
@@ -76,7 +76,7 @@ export function libraryView(): View {
       root.querySelector("#nbok")!.addEventListener("click", () => {
         const id = uid();
         const template = (root.querySelector<HTMLInputElement>("input[name=tpl]:checked")?.value ?? "lined") as Template;
-        saveDocs([...docs(), { id, title: (root.querySelector<HTMLInputElement>("#nbname")!.value.trim() || "Defter"), type: "notebook", template, paper: root.querySelector<HTMLInputElement>("input[name=paper]:checked")?.value ?? "#FFFFFF", pages: 1, landscape: root.querySelector<HTMLInputElement>("#land")!.checked, created: Date.now(), opened: Date.now() }]);
+        saveDocs([...docs(), { id, title: (root.querySelector<HTMLInputElement>("#nbname")!.value.trim() || "Defter"), type: "notebook", template, paper: root.querySelector<HTMLInputElement>("input[name=paper]:checked")?.value ?? "#FFFFFF", pages: 1, landscape: root.querySelector<HTMLInputElement>("#land")!.checked, ...(root.querySelector<HTMLInputElement>("#canvas")!.checked ? { canvas: true } : {}), created: Date.now(), opened: Date.now() }]);
         location.hash = "#/belge/" + id;
       });
       root.querySelector("#note")!.addEventListener("click", () => {

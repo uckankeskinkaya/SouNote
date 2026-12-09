@@ -27,6 +27,7 @@ const SHAPES: [ShapeKind, string][] = [["line", "Çizgi"], ["arrow", "Ok"], ["re
 const TOOLS: [Tool, string, string][] = [["pen", "Kalem", "pen"], ["hl", "Fosforlu", "highlighter"], ["eraser", "Silgi", "eraser"], ["shape", "Şekil", "shape"], ["lasso", "Lasso", "lasso"],
   ["text", "Yazı", "text"], ["stamp", "Damga", "stamp"], ["tape", "Ezber bandı", "tape"], ["laser", "Lazer", "laser"], ["hand", "Kaydır", "hand"]];
 const A4 = { w: 595, h: 842 };
+const CANVAS = 4800; // sonsuz tuval: 4800×4800 pt tek sayfa
 /** Damga yolları (0..1 kare, y aşağı; pdf-lib drawSvgPath ölçekler). [yol, dolu mu] */
 const STAMP_PATHS: Record<string, [string, boolean]> = {
   "✓": ["M 0.1 0.55 L 0.38 0.85 L 0.92 0.15", false],
@@ -98,10 +99,12 @@ const segDist = (px: number, py: number, ax: number, ay: number, bx: number, by:
 const textW = (t: TextBox) => t.s * Math.max(1, ...t.text.split("\n").map((l) => l.length)) * (t.stamp ? 1 : 0.55);
 const textH = (t: TextBox) => t.s * 1.3 * t.text.split("\n").length;
 
-export async function viewerView(id: string): Promise<View> {
+/** side: yan yana belge bölmesinde salt okunur açılış (Android SideDocPane). */
+export async function viewerView(id: string, side = false): Promise<View> {
   const doc = docs().find((d) => d.id === id && !d.deleted);
   if (!doc) return { html: `${header("Belge bulunamadı", "", "#/kutuphane")}` };
-  touchDoc(id);
+  if (!side) touchDoc(id);
+  const LP = side ? "sideLastPage" : "lastPage";
   const ink = ((await files.get<Ink>("ink:" + id)) ?? {}) as Ink;
   ink.pages ??= {}; ink.texts ??= {}; ink.images ??= {}; ink.bookmarks ??= [];
   if (!ink.layers?.length) ink.layers = [{ name: "Katman 1", hidden: false }];
@@ -117,12 +120,12 @@ export async function viewerView(id: string): Promise<View> {
     for (let i = 1; i <= pdf.numPages; i++) { const vp = (await pdf.getPage(i)).getViewport({ scale: 1 }); sizes.push({ w: vp.width, h: vp.height }); }
   } else {
     const s = doc.landscape ? { w: A4.h, h: A4.w } : A4;
-    sizes = Array.from({ length: doc.pages ?? 1 }, () => ({ ...s }));
+    sizes = doc.canvas ? [{ w: CANVAS, h: CANVAS }] : Array.from({ length: doc.pages ?? 1 }, () => ({ ...s }));
   }
   const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType, snap: true, penRing: true, smartHl: true, recent: [] as string[] });
   prefs.tape ??= TAPE_COLORS[0]; prefs.recent ??= []; prefs.penRing ??= true; prefs.penType ??= "fountain"; prefs.spread ??= false; prefs.shape ??= "rect"; prefs.stamp ??= STAMPS[0];
   if (!TOOLS.some(([t]) => t === prefs.tool)) prefs.tool = "pen";
-  const startPage = Math.min(sizes.length - 1, store.get<Record<string, number>>("lastPage", {})[id] ?? 0);
+  const startPage = Math.min(sizes.length - 1, store.get<Record<string, number>>(LP, {})[id] ?? 0);
   return {
     full: true,
     html: `<div class="vbar">
@@ -135,15 +138,16 @@ export async function viewerView(id: string): Promise<View> {
         <button class="tool" id="menu" aria-label="Menü">${icon("more")}</button>
       </div></div>
     <div class="vsub" id="sub"></div>
-    <div class="pages ${prefs.night ? "night" : ""}" id="pages" style="--paper:${doc.paper ?? "#fff"}">${sizes.map((_, i) => `<div class="page" data-p="${i}"><canvas class="bg"></canvas><canvas class="ink"></canvas></div>`).join("")}</div>
-    ${doc.type === "notebook" ? `<div class="center"><button class="btn ghost" id="addpage">${icon("plus")}Sayfa ekle</button></div>` : ""}
+    <div class="pages ${prefs.night ? "night" : ""} ${doc.canvas ? "canvas" : ""}" id="pages" style="--paper:${doc.paper ?? "#fff"}">${sizes.map((_, i) => `<div class="page" data-p="${i}"><canvas class="bg"></canvas><canvas class="ink"></canvas></div>`).join("")}</div>
+    ${doc.type === "notebook" && !doc.canvas ? `<div class="center"><button class="btn ghost" id="addpage">${icon("plus")}Sayfa ekle</button></div>` : ""}
     <input type="file" id="imgfile" accept="image/*" hidden>
     <div class="zoom"><button id="zout" aria-label="Uzaklaş">−</button><span id="zv">100%</span><button id="zin" aria-label="Yakınlaş">+</button></div>`,
     mount(root) {
       const pagesEl = root.querySelector<HTMLElement>("#pages")!;
       const pageEls = () => [...pagesEl.querySelectorAll<HTMLElement>(".page")];
       let zoom = 1;
-      let tool: Tool = prefs.tool;
+      let tool: Tool = side ? "hand" : prefs.tool;
+      if (side) document.documentElement.classList.add("sideview");
       let sel: Sel | null = null;
       const undo: { p: number; before: string }[] = [], redo: { p: number; before: string }[] = [];
       const snap = (p: number) => JSON.stringify({ s: ink.pages[p] ?? [], t: ink.texts[p] ?? [], i: ink.images[p] ?? [] });
@@ -154,6 +158,7 @@ export async function viewerView(id: string): Promise<View> {
       type Hist = Record<number, { at: number; s: string }[]>;
       const loadHist = async () => (await files.get<Hist>("hist:" + id)) ?? {};
       const saveNow = async () => {
+        if (side) return;
         await files.set("ink:" + id, ink);
         if (!dirty.size) return;
         const h = await loadHist();
@@ -168,8 +173,24 @@ export async function viewerView(id: string): Promise<View> {
 
       // ---------- yerleşim ----------
       const spreadOn = () => prefs.spread && pagesEl.clientWidth >= 900 && sizes.length > 1;
-      const baseScale = () => (spreadOn() ? (pagesEl.clientWidth - 36) / 2 : Math.min(pagesEl.clientWidth - 16, 1100)) / Math.max(...sizes.map((s) => s.w));
+      const isCanvas = !!doc.canvas;
+      // sonsuz tuval (Android PaperSize.CANVAS): A4 ölçeğinde yerleşir, en küçük yakınlık tamamını gösterir
+      const baseScale = () => isCanvas ? Math.min(pagesEl.clientWidth - 16, 1100) / A4.w : (spreadOn() ? (pagesEl.clientWidth - 36) / 2 : Math.min(pagesEl.clientWidth - 16, 1100)) / Math.max(...sizes.map((s) => s.w));
       const scale = () => baseScale() * zoom;
+      const minZ = () => isCanvas ? Math.min(0.5, (pagesEl.clientWidth - 16) / (CANVAS * baseScale())) : 0.5;
+      /** Tuvalde sadece görünen bölge (+ pay) çizilir: tarayıcıların tuval boyu sınırı yüzünden. */
+      const reg = new Map<number, { ox: number; oy: number; k: number; key: string }>();
+      function fitRegion(i: number, force = false): boolean {
+        const el = pageEls()[i]; if (!el) return false;
+        const r = el.getBoundingClientRect(), s = scale(), dpr = Math.min(devicePixelRatio || 1, 2), Q = 160;
+        const x0 = Math.max(0, Math.floor((-r.left - Q) / Q) * Q), y0 = Math.max(0, Math.floor((-r.top - Q) / Q) * Q);
+        const x1 = Math.min(r.width, Math.ceil((innerWidth - r.left + Q) / Q) * Q), y1 = Math.min(r.height, Math.ceil((innerHeight - r.top + Q) / Q) * Q);
+        const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), key = [x0, y0, w, h, s].join();
+        if (!force && reg.get(i)?.key === key) return false;
+        el.querySelectorAll<HTMLCanvasElement>("canvas").forEach((c) => { Object.assign(c.style, { left: x0 + "px", top: y0 + "px", width: w + "px", height: h + "px" }); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); });
+        reg.set(i, { ox: x0 / s, oy: y0 / s, k: s * dpr, key });
+        return true;
+      }
       const rendered = new Map<number, number>(); // sayfa → çizildiği ölçek
       function layout() {
         pagesEl.classList.toggle("spread", spreadOn());
@@ -177,6 +198,7 @@ export async function viewerView(id: string): Promise<View> {
         pageEls().forEach((el, i) => {
           const { w, h } = sizes[i];
           el.style.width = w * s + "px"; el.style.height = h * s + "px";
+          if (isCanvas) { fitRegion(i, true); drawInk(i); return; }
           const ic = el.querySelector<HTMLCanvasElement>(".ink")!;
           const dpr = Math.min(devicePixelRatio || 1, 2);
           ic.width = Math.round(w * s * dpr); ic.height = Math.round(h * s * dpr);
@@ -189,6 +211,12 @@ export async function viewerView(id: string): Promise<View> {
       async function renderBg(i: number) {
         const el = pageEls()[i]; if (!el) return;
         const s = scale();
+        if (isCanvas) {
+          const g = reg.get(i); const c = el.querySelector<HTMLCanvasElement>(".bg")!; if (!g) return;
+          const ctx = c.getContext("2d")!; ctx.setTransform(1, 0, 0, 1, -g.ox * g.k, -g.oy * g.k);
+          drawTemplate(ctx, doc!.template ?? "dotted", sizes[i], g.k, doc!.paper, [g.ox, g.oy, g.ox + c.width / g.k, g.oy + c.height / g.k]);
+          ctx.setTransform(1, 0, 0, 1, 0, 0); return;
+        }
         if (rendered.get(i) === s) return;
         rendered.set(i, s);
         const c = el.querySelector<HTMLCanvasElement>(".bg")!;
@@ -219,9 +247,19 @@ export async function viewerView(id: string): Promise<View> {
       const onScroll = () => {
         const i = currentPage();
         pg.textContent = ` · ${i + 1}/${sizes.length}${ink.bookmarks.includes(i) ? " ★" : ""}`;
-        if (i !== lastSaved) { lastSaved = i; const lp = store.get<Record<string, number>>("lastPage", {}); lp[id] = i; store.set("lastPage", lp); }
+        if (i !== lastSaved) { lastSaved = i; const lp = store.get<Record<string, number>>(LP, {}); lp[id] = i; store.set(LP, lp); }
       };
       addEventListener("scroll", onScroll, { passive: true });
+      let canvasRaf = 0;
+      const onCanvasScroll = () => {
+        if (!isCanvas || canvasRaf) return;
+        canvasRaf = requestAnimationFrame(() => {
+          canvasRaf = 0; if (!root.isConnected) return;
+          if (fitRegion(0)) { renderBg(0); drawInk(0); }
+          const v = store.get<Record<string, { z: number; x: number; y: number }>>("canvasView", {}); v[id] = { z: zoom, x: pagesEl.scrollLeft, y: scrollY }; store.set("canvasView", v);
+        });
+      };
+      if (isCanvas) { addEventListener("scroll", onCanvasScroll, { passive: true }); pagesEl.addEventListener("scroll", onCanvasScroll, { passive: true }); }
       const goPage = (i: number) => { pageEls()[Math.max(0, Math.min(sizes.length - 1, i))]?.scrollIntoView({ block: "start" }); scrollBy(0, -110); onScroll(); };
 
       // ---------- çizim ----------
@@ -265,8 +303,10 @@ export async function viewerView(id: string): Promise<View> {
       let laser: { page: number; pts: { x: number; y: number; t: number }[] } | null = null;
       function drawInk(i: number, live?: Stroke) {
         const c = pageEls()[i]?.querySelector<HTMLCanvasElement>(".ink"); if (!c) return;
-        const ctx = c.getContext("2d")!; ctx.clearRect(0, 0, c.width, c.height);
-        const k = c.width / sizes[i].w;
+        const ctx = c.getContext("2d")!; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
+        const g = isCanvas ? reg.get(i) : undefined;
+        const k = g ? g.k : c.width / sizes[i].w;
+        if (g) ctx.setTransform(1, 0, 0, 1, -g.ox * k, -g.oy * k);
         for (const im of ink.images[i] ?? []) {
           let el = imgCache.get(im.src);
           if (!el) { el = new Image(); el.onload = () => drawInk(i); el.src = im.src; imgCache.set(im.src, el); }
@@ -684,7 +724,7 @@ export async function viewerView(id: string): Promise<View> {
         const [a, b] = [...pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         if (!pinch) { pinch = { d, z: zoom }; return; }
-        const nz = Math.max(0.5, Math.min(4, (pinch.z * d) / pinch.d));
+        const nz = Math.max(minZ(), Math.min(4, (pinch.z * d) / pinch.d));
         pagesEl.style.setProperty("--pz", String(nz / zoom));
         pagesEl.classList.add("pinching");
         pendingZoom = nz;
@@ -693,7 +733,7 @@ export async function viewerView(id: string): Promise<View> {
       const applyZoom = (z: number) => { const yRatio = scrollY / Math.max(1, document.body.scrollHeight); zoom = z; pagesEl.classList.remove("pinching"); pagesEl.style.removeProperty("--pz"); layout(); scrollTo(0, yRatio * document.body.scrollHeight); };
       pagesEl.addEventListener("pointerup", () => { if (pendingZoom && pointers.size < 2) { const z = pendingZoom; pendingZoom = 0; applyZoom(z); } });
       root.querySelector("#zin")!.addEventListener("click", () => applyZoom(Math.min(4, zoom * 1.25)));
-      root.querySelector("#zout")!.addEventListener("click", () => applyZoom(Math.max(0.5, zoom / 1.25)));
+      root.querySelector("#zout")!.addEventListener("click", () => applyZoom(Math.max(minZ(), zoom / 1.25)));
 
       function addText(page: number, x: number, y: number) {
         const list = (ink.texts[page] ??= []);
@@ -888,6 +928,26 @@ export async function viewerView(id: string): Promise<View> {
       // ---------- ses kaydı (Android: ders ses kaydı) ----------
       let rec: MediaRecorder | null = null; let recStart = 0;
       const recdot = root.querySelector<HTMLElement>("#recdot")!;
+      // ---------- yan yana belge ----------
+      function closeSide() { document.querySelector(".sidepane")?.remove(); document.body.classList.remove("split"); }
+      function openSide(other: string) {
+        closeSide();
+        const d = docs().find((x) => x.id === other); if (!d) return;
+        const pane = document.createElement("div"); pane.className = "sidepane";
+        pane.innerHTML = `<div class="sphead"><span class="t">${esc(d.title)}</span><span class="grow"></span><button class="chip" data-sp="change">Değiştir</button><button class="iconbtn sm" data-sp="close" aria-label="Kapat">${icon("close")}</button></div><iframe title="${esc(d.title)}" src="${location.pathname}${location.search}#/belge/${other}/yan"></iframe>`;
+        document.body.appendChild(pane); document.body.classList.add("split");
+        pane.querySelector('[data-sp="close"]')!.addEventListener("click", closeSide);
+        pane.querySelector('[data-sp="change"]')!.addEventListener("click", sideDialog);
+        const sd = store.get<Record<string, string>>("sideDoc", {}); sd[id] = other; store.set("sideDoc", sd);
+      }
+      function sideDialog() {
+        const others = docs().filter((d) => d.id !== id && !d.deleted).sort((a, b) => b.opened - a.opened);
+        if (!others.length) { toast("Yanına açılacak başka belge yok"); return; }
+        const last = store.get<Record<string, string>>("sideDoc", {})[id];
+        modal("Yan yana belge", `<div class="card list">${others.map((d) => `<button class="row btnrow" data-a="side" data-i="${d.id}">${icon(d.type === "pdf" ? "pdf" : "note", "i ri")}<div class="grow"><div class="t">${esc(d.title)}</div>${d.id === last ? `<div class="s">En son yanında açılan</div>` : ""}</div></button>`).join("")}</div><p class="s">Sağdaki belge salt okunurdur; not almak için onu ayrıca aç.</p>`,
+          (a, el, m) => { if (a !== "side") return; m.remove(); openSide(el.dataset.i!); });
+      }
+
       /** PDF formu doldurma (Android 15+ PdfRenderer form API'sinin web karşılığı; pdf-lib). */
       async function formDialog() {
         const { PDFDocument, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList } = await import("pdf-lib");
@@ -983,7 +1043,7 @@ export async function viewerView(id: string): Promise<View> {
           ${ink.bookmarks.length ? row("export-bm", "bookmark", "Sadece yer imli sayfaları indir") : ""}
           ${row("print", "pdf", "Yazdır", "Notlu PDF yeni sekmede açılır; oradan yazdır ya da paylaş")}
           ${row("png", "image", `Sayfa ${cp + 1}'i resim (PNG) olarak indir`)}
-          ${row("pages", "pdf", "Sayfalar", "Git, ekle, çoğalt, taşı, sil")}
+          ${isCanvas ? "" : row("pages", "pdf", "Sayfalar", "Git, ekle, çoğalt, taşı, sil")}
           ${row("bookmarks", "bookmark", "Yer imleri", ink.bookmarks.length ? `${ink.bookmarks.length} yer imi` : "")}
           ${pdf ? row("search", "search", "PDF'te ara") + row("form", "task", "Form alanlarını doldur", "PDF'teki doldurulabilir alanlar") : ""}
           ${row("layers", "layers", "Katmanlar", `${ink.layers.length} katman · etkin: ${esc(ink.layers[ink.active].name)}`)}
@@ -997,6 +1057,7 @@ export async function viewerView(id: string): Promise<View> {
           ${row("ring", "pen", prefs.penRing !== false ? "Kalem halkasını kapat" : "Kalem halkasını aç", "Kalemle kıpırdatmadan basılı tutunca araç ve renk halkası")}
           ${row("history", "undo", "Not geçmişi", `Sayfa ${cp + 1}'in önceki hâlleri`)}
           ${row("snap", "shape", prefs.snap !== false ? "Şekil düzeltmeyi kapat" : "Şekil düzeltmeyi aç", "Kalemle çizip bekletince çizgi, daire, dikdörtgen ya da üçgene döner")}
+          ${innerWidth >= 840 ? row("split", "book", document.querySelector(".sidepane") ? "Yan belgeyi kapat" : "Yan yana belge aç", "İkinci bir belgeyi sağda aç (salt okunur)") : ""}
           ${row("pomodoro", "timer", "Pomodoro", "25/5 ya da 50/10 odak zamanlayıcısı")}
           ${row("clear", "trash", `Sayfa ${cp + 1}'deki notları temizle`)}
           ${pdf ? row("ask", "spark", "Bu sayfayı asistana sor", "Sayfanın metni sohbete eklenir") + row("cards", "cards", "Bu sayfadan bilgi kartı üret") : ""}
@@ -1028,6 +1089,7 @@ export async function viewerView(id: string): Promise<View> {
           if (a === "audio") audioDialog();
           if (a === "night") { prefs.night = !prefs.night; savePrefs(); pagesEl.classList.toggle("night", prefs.night); }
           if (a === "pomodoro") location.hash = "#/pomodoro";
+          if (a === "split") { if (document.querySelector(".sidepane")) closeSide(); else sideDialog(); }
           if (a === "ruler" || a === "protractor") { guide.kind = guide.kind === a ? null : a; guide.cx = innerWidth / 2; guide.cy = innerHeight / 2 + (a === "protractor" ? 60 : 0); guide.a = 0; paintGuide(); }
           if (a === "ring") { prefs.penRing = prefs.penRing === false; savePrefs(); toast(prefs.penRing ? "Kalem halkası açık" : "Kalem halkası kapalı"); }
           if (a === "snap") { prefs.snap = prefs.snap === false; savePrefs(); toast(prefs.snap ? "Şekil düzeltme açık" : "Şekil düzeltme kapalı"); }
@@ -1101,7 +1163,10 @@ export async function viewerView(id: string): Promise<View> {
       }
 
       paintTools();
-      requestAnimationFrame(() => { layout(); if (startPage > 0) goPage(startPage); onScroll(); });
+      requestAnimationFrame(() => {
+        if (isCanvas) { const v = store.get<Record<string, { z: number; x: number; y: number }>>("canvasView", {})[id]; if (v) zoom = Math.max(minZ(), Math.min(4, v.z)); layout(); if (v) { scrollTo(0, v.y); pagesEl.scrollLeft = v.x; } fitRegion(0, true); renderBg(0); drawInk(0); onScroll(); return; }
+        layout(); if (startPage > 0) goPage(startPage); onScroll();
+      });
       const ro = new ResizeObserver(() => { rendered.clear(); layout(); }); ro.observe(pagesEl);
       // sayfadan çıkınca dinleyicileri bırak
       /** Kütüphane kapağı: ilk sayfanın görüntüsü + notlar (Android "kapakta notlar"). */
@@ -1114,7 +1179,7 @@ export async function viewerView(id: string): Promise<View> {
         x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(bg, 0, 0, W, H); x.drawImage(ic, 0, 0, W, H);
         try { files.set("thumb:" + id, c.toDataURL("image/jpeg", 0.7)); } catch { /* */ }
       };
-      const off = () => { saveThumb(); closeRing(); removeEventListener("scroll", onScroll); removeEventListener("keydown", keys); ro.disconnect(); io?.disconnect(); clearTimeout(saveT); saveNow(); rec?.stop(); removeEventListener("hashchange", off); };
+      const off = () => { closeSide(); if (!side) saveThumb(); closeRing(); removeEventListener("scroll", onScroll); removeEventListener("scroll", onCanvasScroll); removeEventListener("keydown", keys); ro.disconnect(); io?.disconnect(); clearTimeout(saveT); saveNow(); rec?.stop(); removeEventListener("hashchange", off); };
       addEventListener("hashchange", off);
     },
   };
@@ -1142,10 +1207,11 @@ function templateLabels(t: Template, s: PageSize): [number, number, string][] {
   if (t === "vocab") return [[40, 88, "Kelime / ifade"], [s.w * 0.42 + 6, 88, "Anlamı · örnek cümle"]];
   return [];
 }
-function drawTemplate(ctx: CanvasRenderingContext2D, t: Template, s: PageSize, k: number, paper = "#FFFFFF") {
+function drawTemplate(ctx: CanvasRenderingContext2D, t: Template, s: PageSize, k: number, paper = "#FFFFFF", clip?: [number, number, number, number]) {
   const dark = parseInt(paper.slice(1, 3), 16) < 90;
   ctx.fillStyle = paper; ctx.fillRect(0, 0, s.w * k, s.h * k);
   for (const [x1, y1, x2, y2, dot, col] of templateLines(t, s)) {
+    if (clip && (Math.max(x1, x2) < clip[0] - 2 || Math.min(x1, x2) > clip[2] + 2 || Math.max(y1, y2) < clip[1] - 2 || Math.min(y1, y2) > clip[3] + 2)) continue;
     if (dot) { ctx.fillStyle = dark ? "#4B5260" : "#BFC3CC"; ctx.beginPath(); ctx.arc(x1 * k, y1 * k, 0.9 * k, 0, 7); ctx.fill(); continue; }
     ctx.strokeStyle = dark ? "#3A404A" : col ?? (t === "cornell" && (x1 === 170 || y1 === 96 || y1 === s.h - 150) ? "#9AA6D8" : "#D5D9E3");
     ctx.lineWidth = Math.max(1, 0.6 * k); ctx.beginPath(); ctx.moveTo(x1 * k, y1 * k); ctx.lineTo(x2 * k, y2 * k); ctx.stroke();

@@ -732,6 +732,49 @@ if (process.env.ONLY10) { } else {
   await ctx.close();
 }
 
+// ---------- 11. sonsuz tuval, yan yana belge ----------
+{
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+  page.on("pageerror", (e) => console.log("PAGEERR", e.message));
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#pdf", { state: "attached" });
+  await page.setInputFiles("#pdf", path.join(OUT, "araclar.pdf")); await page.waitForSelector(".doc");
+  await page.click("#nb"); await page.fill("#nbname", "Tuval"); await page.check("#canvas"); await page.click("#nbok");
+  await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(600);
+  const geo = () => page.evaluate(() => { const p = document.querySelector(".page"), c = p.querySelector(".ink"); return { pw: p.getBoundingClientRect().width, cw: c.width, vw: document.querySelector("#pages").clientWidth, zv: document.querySelector("#zv").textContent }; });
+  let g = await geo();
+  check("sonsuz tuval: büyük tek sayfa", g.pw > g.vw * 6 && (await page.locator(".page").count()) === 1, `${Math.round(g.pw)}px sayfa`);
+  check("sonsuz tuval: sadece görünen bölge çiziliyor", g.cw < 4200, `tuval ${g.cw}px`);
+  // uzağa kaydır ve çiz
+  await page.evaluate(() => { document.querySelector("#pages").scrollLeft = 3000; scrollTo(0, 3000); }); await page.waitForTimeout(400);
+  await page.mouse.move(500, 400); await page.mouse.down(); await page.mouse.move(650, 470, { steps: 10 }); await page.mouse.up(); await page.waitForTimeout(800);
+  const ink = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open("sounote", 1); r.onsuccess = () => { const ks = r.result.transaction("files").objectStore("files").getAllKeys(); ks.onsuccess = () => { const k = ks.result.find((x) => String(x).startsWith("ink:")); const q = r.result.transaction("files").objectStore("files").get(k); q.onsuccess = () => res(q.result); }; }; }));
+  const st = ink?.pages?.[0]?.[0];
+  check("sonsuz tuval: uzak köşede çizilebiliyor", !!st && st.pts[0] > 1000 && st.pts[1] > 1000, st ? `${Math.round(st.pts[0])},${Math.round(st.pts[1])} pt` : "yok");
+  const inkPx = await page.evaluate(() => { const c = document.querySelector(".page .ink"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 100) n++; return n; });
+  check("sonsuz tuval: çizgi bölgede görünüyor", inkPx > 200, `${inkPx}px`);
+  for (let i = 0; i < 16; i++) await page.click("#zout");
+  await page.waitForTimeout(300); g = await geo();
+  check("sonsuz tuval: uzaklaşınca tamamı sığıyor", g.pw <= g.vw + 1, `${Math.round(g.pw)} / ${g.vw}`);
+  await page.click("#zin"); await page.waitForTimeout(500); const zBefore = (await geo()).zv;
+  await page.reload(); await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(700);
+  check("sonsuz tuval: kaldığın yer hatırlanıyor", (await geo()).zv === zBefore, `${zBefore} → ${(await geo()).zv}`);
+  check("sonsuz tuvalde sayfa ekle yok", (await page.locator("#addpage").count()) === 0);
+  // yan yana belge
+  await page.click("#menu"); await page.click('[data-a="split"]'); await page.waitForSelector('.modal [data-a="side"]');
+  await page.click('.modal [data-a="side"]');
+  await page.waitForSelector(".sidepane iframe");
+  const fr = page.frameLocator(".sidepane iframe");
+  await fr.locator(".page canvas.ink").first().waitFor();
+  check("yan yana belge açılıyor", (await fr.locator(".page").count()) === 3, `${await fr.locator(".page").count()} sayfa`);
+  check("yan belge salt okunur (araç yok)", !(await fr.locator(".vbar .tools").isVisible()) && !(await fr.locator("#pomoslot").isVisible()));
+  const mw = await page.evaluate(() => document.querySelector("main").getBoundingClientRect().width);
+  check("ana belge yarıya iniyor", mw < 640, `${Math.round(mw)}px`);
+  await page.screenshot({ path: `${OUT}/tablet-yanyana.png` });
+  await page.click('.sidepane [data-sp="close"]');
+  check("yan belge kapanıyor", (await page.locator(".sidepane").count()) === 0 && !(await page.evaluate(() => document.body.classList.contains("split"))));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

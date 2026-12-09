@@ -1,1 +1,0 @@
-import{a as e}from"./app-ZE3BrYXz.js";var t=t=>({html:e(t,`Yakında`,`#/`)}),n=e=>t(`Dinle`);export{n as listeningView};

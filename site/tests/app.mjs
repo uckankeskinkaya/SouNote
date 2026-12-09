@@ -318,6 +318,105 @@ async function newPage(opts = {}) {
   await ctx.close();
 }
 
+// ---------- 8. yazı stüdyosu, speaking, listening, arama, istatistik ----------
+{
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+  // 10 sn sessiz WAV (Drive sesi yerine)
+  const sr = 8000, n = sr * 10, wav = Buffer.alloc(44 + n);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + n, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sr, 24); wav.writeUInt32LE(sr, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write("data", 36); wav.writeUInt32LE(n, 40); wav.fill(128, 44);
+  await ctx.route("https://drive.google.com/uc?**", (r) => { // Range desteği olmadan tarayıcı sarmaya izin vermez
+    const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers()["range"] ?? "");
+    if (!m) return r.fulfill({ status: 200, headers: { "Content-Type": "audio/wav", "Accept-Ranges": "bytes" }, body: wav });
+    const a = Number(m[1]), b = m[2] ? Number(m[2]) : wav.length - 1;
+    return r.fulfill({ status: 206, headers: { "Content-Type": "audio/wav", "Accept-Ranges": "bytes", "Content-Range": `bytes ${a}-${b}/${wav.length}` }, body: wav.subarray(a, b + 1) });
+  });
+  // sahte konuşma tanıma: başlayınca bir cümle "duyar"
+  await ctx.addInitScript(() => {
+    class FakeRec { start() { setTimeout(() => this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: "I think travelling is the best way to learn about other cultures because you meet new people and you try new food every day" }], { isFinal: true })] }), 100); }
+      stop() { setTimeout(() => this.onend?.(), 10); } }
+    window.SpeechRecognition = FakeRec;
+  });
+  await page.goto(BASE); await page.waitForSelector("h1");
+  await page.evaluate(() => localStorage.setItem("sn:assistant", JSON.stringify({ baseUrl: "https://evren-llmapi.ssyz.org.tr/v1", model: "auto", apiKey: "evren_llm_test" })));
+
+  // yazı stüdyosu
+  await page.goto(BASE + "#/yazi"); await page.waitForSelector(".new");
+  await page.locator(".new").first().click(); await page.waitForSelector("#text");
+  await page.click("#sugg"); await page.waitForFunction(() => document.querySelector("#topic").value.includes("social media"));
+  check("yazı: konu önerisi geliyor", true);
+  await page.fill("#text", "In my opinion social media has more advantages than disadvantages. ".repeat(6));
+  check("yazı: kelime sayacı", (await page.textContent("#wc")) === "60 kelime", await page.textContent("#wc"));
+  await page.click("#timer"); await page.waitForTimeout(1300);
+  check("yazı: süre işliyor", (await page.textContent("#clock")).startsWith("49:"), await page.textContent("#clock"));
+  await page.click("#grade"); await page.waitForSelector(".fb", { timeout: 15000 });
+  check("yazı: puan 72/100", (await page.textContent(".fb .big")).replace(/\s/g, "").startsWith("72/100"));
+  check("yazı: düzeltmeler listeleniyor", (await page.locator(".row.fix").count()) === 1);
+  await page.goto(BASE + "#/yazi"); await page.waitForTimeout(150);
+  check("yazı: listede puanıyla kayıtlı", (await page.textContent("main")).includes("72/100"));
+
+  // speaking
+  await page.goto(BASE + "#/konusma"); await page.waitForSelector("#rec");
+  check("speaking: konuşma tanıma destekli", (await page.locator(".warn", { hasText: "desteklemiyor" }).count()) === 0);
+  await page.click("#rec"); await page.waitForTimeout(1300);
+  check("speaking: konuşma metne dökülüyor", (await page.inputValue("#tr")).includes("travelling"));
+  check("speaking: süre sayıyor", (await page.textContent("#clock")) !== "0:00");
+  await page.click("#grade"); await page.waitForSelector(".fb", { timeout: 15000 });
+  check("speaking: puan 68/100", (await page.textContent(".fb .big")).replace(/\s/g, "").startsWith("68/100"));
+
+  // listening
+  const audioUrl = "https://drive.google.com/file/d/1nCgb4uvRBz43bFH9YQfgrArGDlm_GVJP/view";
+  await page.goto(BASE + "#/dinle/" + encodeURIComponent(audioUrl)); await page.waitForSelector("#play");
+  check("listening: başlık katalogdan", (await page.textContent("h1")).includes("Tiny Dragon"));
+  await page.waitForFunction(() => document.querySelector("#dur").textContent === "0:10", null, { timeout: 8000 });
+  check("listening: ses yüklendi (0:10)", true);
+  await page.click('#speed a[data-s="1.5"]');
+  check("listening: hız 1.5×", (await page.evaluate(() => document.querySelector("#au").playbackRate)) === 1.5);
+  await page.evaluate(() => { document.querySelector("#au").currentTime = 2; });
+  await page.click("#setA");
+  await page.evaluate(() => { document.querySelector("#au").currentTime = 3; });
+  await page.click("#setB");
+  check("listening: A–B bölümü işaretlendi", (await page.textContent("#abInfo")).includes("0:02 – 0:03"), await page.textContent("#abInfo"));
+  await page.evaluate(() => { const a = document.querySelector("#au"); a.muted = true; return a.play(); });
+  // 3 sn boyunca konumu izle: B'yi (3.0) aşmamalı, A'ya (2.0) dönmeli
+  const seen = await page.evaluate(() => new Promise((res) => { const a = document.querySelector("#au"); const xs = []; const t = setInterval(() => xs.push(a.currentTime), 50); setTimeout(() => { clearInterval(t); res(xs); }, 3000); }));
+  const wrapped = seen.some((x, i) => i > 0 && x < seen[i - 1] - 0.5);
+  check("listening: bölüm tekrar ediyor", wrapped && Math.max(...seen) < 3.4, `max=${Math.max(...seen).toFixed(2)}`);
+  await page.click("#back5");
+  await page.fill("#note", "tiny dragon = minik ejderha");
+  await page.goto(BASE + "#/"); await page.waitForTimeout(100);
+  await page.goto(BASE + "#/dinle/" + encodeURIComponent(audioUrl)); await page.waitForSelector("#note");
+  check("listening: notlar kalıcı", (await page.inputValue("#note")).includes("ejderha"));
+
+  // arama
+  await page.goto(BASE + "#/ara"); await page.waitForSelector("#q");
+  await page.fill("#q", "passive");
+  check("arama: konu ve kaynak buluyor", (await page.locator("#out a.row").count()) > 2);
+  await page.fill("#q", "quiz 2"); await page.click('#flt a[data-k="exam"]');
+  check("arama: sınav filtresi", (await page.locator("#out a.row").first().textContent()).includes("Quiz 2"));
+  await page.fill("#q", "social"); await page.click('#flt a[data-k="note"]');
+  check("arama: yazılarda arıyor", (await page.locator("#out a.row").count()) === 1);
+  await page.locator("#out a.row").first().click(); await page.waitForTimeout(150);
+  await page.goto(BASE + "#/ara"); await page.waitForSelector("#q");
+  check("arama: son aramalar", (await page.locator(".rs").count()) === 1);
+
+  // istatistik
+  await page.goto(BASE + "#/istatistik"); await page.waitForSelector(".heat");
+  check("istatistik: ısı haritası", (await page.locator(".heat i.on").count()) === 1);
+  check("istatistik: yazı ve speaking ortalaması", (await page.textContent("main")).includes("72/100") && (await page.textContent("main")).includes("68/100"));
+  await page.screenshot({ path: `${OUT}/tablet-istatistik.png` });
+  await ctx.close();
+  // telefonda yeni ekranlar taşmıyor
+  const ph = await newPage(devices["iPhone 13"]);
+  for (const r of ["#/yazi", "#/konusma", "#/dinle/" + encodeURIComponent(audioUrl), "#/ara", "#/istatistik"]) {
+    await ph.page.goto(BASE + r); await ph.page.waitForSelector("h1"); await ph.page.waitForTimeout(150);
+    const o = await ph.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(`telefonda ${r.split("/")[1]} taşmıyor`, o <= 1, `${o}px`);
+    await ph.page.screenshot({ path: `${OUT}/telefon-${r.split("/")[1]}.png`, fullPage: true });
+  }
+  await ph.ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

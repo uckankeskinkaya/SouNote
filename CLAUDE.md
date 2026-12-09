@@ -272,6 +272,11 @@ katman seçerek paylaş, çevrimdışı ders paketi, PDF sürümü değişince n
   (https://uckankeskinkaya.github.io/SouNote/app/), PWA: public/app/manifest.webmanifest + sw.js (kabuk önbellekte, katalog ağdan-önce).
   Katalog GitHub release'ten CORS yüzünden okunamıyor: build'de scripts/copy-catalog.mjs kopyalar; site.yml catalog.json değişince
   docs/app/catalog.json'u main'e kendisi yazar. Sınav türü (Android + web): önce addan, sonra nottan (examType/typeOf).
+  Web eşdeğerleri (🧪, 9 Aralık; veriler localStorage "sn:" + IndexedDB): ai.ts (Evren, heavy, QuestionQuality, alıştırma, kart, plan, essay/speaking puanlama),
+  assistant.ts, practice.ts (deneme + konu analizi, alıştırma), cards.ts (Leitner), library.ts (PDF içe aktar, defter şablonları, klasör, çöp, yazılı not),
+  viewer.ts (pdf.js + kalem/fosforlu/silgi/yazı, geri al, parmakla çiz, notlu PDF pdf-lib), writing.ts (yazı stüdyosu, speaking Web Speech API),
+  listening.ts (Drive uc?export=download, hız, ±5, A–B + bekleme), search.ts (arama + istatistik). Test: site/tests/app.mjs (sahte asistan, 78 kontrol).
+  Web'de yok: widget, hatırlatıcı/alarm, el yazısı tanıma, düşük gecikmeli mürekkep, katman/lasso/şekil/çıkartma/bant/lazer, cihazlar arası eşitleme.
 
 ## Devam eden iş (sonraki oturum)
 - Drive düzeni (yapıldı, 23 Ekim): "Ingilizce calismalar" (1f2chdgREDpdIpHoKh4I43oeBRC0tlo8q) altında hafta klasörleri:

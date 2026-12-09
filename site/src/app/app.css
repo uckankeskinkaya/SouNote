@@ -321,3 +321,32 @@ body.split .zoom { right: calc(50vw + 14px); }
 .sphead .t { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .embedded #pomoslot, .sideview .vbar .tools, .sideview .vbar .vact, .sideview .vsub, .sideview .vbar > a.iconbtn, .sideview #recdot { display: none !important; }
 .sideview .vbar { padding-top: 6px; }
+
+/* belge ekranı ekleri */
+.vact .penpan.on { background: var(--accent); color: #fff; }
+.pslide { position: fixed; right: 4px; top: 50%; height: 44vh; width: 22px; transform: translateY(-50%); writing-mode: vertical-lr; direction: ltr; z-index: 6; accent-color: var(--accent); opacity: .55; transition: opacity .2s; }
+.pslide:hover, .pslide:active, .pslide:focus-visible { opacity: 1; }
+.favs { display: inline-flex; gap: 4px; align-items: center; }
+.fav { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; padding: 0 4px; }
+.fav i { display: block; width: 100%; border-radius: 4px; }
+.reading .vbar .tools, .reading .vsub { display: none !important; }
+.toch { margin: 12px 0 6px; font-size: 13px; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; }
+/* Android/dokunmatik tarayıcı: kalem ve parmak olaylarını tarayıcı kaydırmasın */
+.pages, .page canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* animasyonlar */
+@keyframes snUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes snPop { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes snFade { from { opacity: 0; } to { opacity: 1; } }
+body:not(.full) main > * { animation: snUp .38s cubic-bezier(.2,.7,.2,1) both; }
+body:not(.full) main > :nth-child(2) { animation-delay: .04s; } body:not(.full) main > :nth-child(3) { animation-delay: .08s; }
+body:not(.full) main > :nth-child(4) { animation-delay: .12s; } body:not(.full) main > :nth-child(5) { animation-delay: .16s; }
+body:not(.full) main > :nth-child(n+6) { animation-delay: .2s; }
+.list > .row { animation: snFade .3s ease both; }
+.modal { animation: snFade .18s ease both; } .modal .sheet { animation: snPop .24s cubic-bezier(.2,.8,.2,1) both; }
+.card, .btn, .chip, .row, .tool, .nav a { transition: transform .15s ease, background-color .2s ease, box-shadow .2s ease, color .2s ease; }
+.btn:active, .chip:active, .card:active, .tool:active { transform: scale(.97); }
+@media (hover: hover) { a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.08); } }
+.nav a.on .i { animation: snPop .3s ease both; }
+.num.cur { animation: pulse 1.8s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

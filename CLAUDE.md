@@ -112,6 +112,7 @@ CI (build.yml): build → release (test beklemeden, ~4 dk) ve paralel smoke (em�
 rollback işi sürümü ön sürüme çeker. Gradle cache-read-only: false. Derleme sırasında dal ilerlediyse release atlanır (GITHUB_TOKEN eski commit'e
 etiket koyamıyor: "workflows" izni ister). Smoke ekran görüntüleri "screenshots" dalına itilir.
 İndirme sayfası docs/index.html (+ docs/img), GitHub Pages: Settings → Pages → main /docs (kullanıcı açmalı). README yenilendi.
+KURAL (kullanıcı istedi, 9 Aralık): Android'e eklenen her özellik AYNI değişiklikte SouNote Web'e (site/src/app) de eklenir; PARITY.md tablosuna satır + site/tests/app.mjs testi.
 KURAL (kullanıcı istedi): her yeni özellikte docs/index.html "Neler yapabilirsin?" kartlarına ve README özellik tablosuna ekle.
 YAYIN KANALLARI (build-68+): her push = TEST sürümü (ön sürüm "Test 1.0.N", sadece yönetici alır). Herkese gitmesi için "Sürümü yayınla"
 (publish.yml, workflow_dispatch: version, title, notes "a | b | c", build boş = en yeni test) çalıştırılır; kullanıcı "yayınla" deyince
@@ -279,7 +280,7 @@ katman seçerek paylaş, çevrimdışı ders paketi, PDF sürümü değişince n
   notlu PDF / sadece notlu / yer imli / PNG / yazdır, kapak küçük resmi thumb:<id>), writing.ts (yazı stüdyosu, speaking Web Speech API),
   listening.ts (Drive uc?export=download, hız, ±5, A–B + bekleme), search.ts (arama + istatistik), pomodoro.ts (her sayfada hap; store pomo).
   Ayrıca bekletince şekil düzeltme (recognizeShape), not geçmişi (hist:<id>, 3 dk, 15 sürüm).
-  Kütüphane: etiket, sıralama, arama, 10 şablon (mm, müzik, izometrik, haftalık, kelime), kâğıt rengi. Ayarlar: tema + 5 vurgu rengi (applyTheme). Test: site/tests/app.mjs (155 kontrol; ONLY10=1 sadece 10–13. bölümler).
+  Kütüphane: etiket, sıralama, arama, 10 şablon (mm, müzik, izometrik, haftalık, kelime), kâğıt rengi. Ayarlar: tema + 5 vurgu rengi (applyTheme). Kalemle kaydır düğmesi (#penpan), haftalar 1→12 sıralı, animasyonlar (app.css sn*), sw CACHE v2. Test: site/tests/app.mjs (162 kontrol; 14. bölüm Android Pixel 7 kalem; ONLY10=1 sadece 10–13. bölümler).
   Web'de yok (cihaza bağlı): widget, hatırlatıcı/alarm, el yazısını yazıya çevirme (ML Kit), kalem düğmesi, uygulama kilidi, otomatik yedek klasörü, Drive klasör bağlama.
   Sonradan taşınanlar (9 Aralık): çıkartmalar (public/app/stickers), cetvel/açıölçer (.guide, guideSnap), kalem halkası (450 ms), akıllı fosforlu
   (pdf.js metin kutuları, Stroke.sq), PDF bağlantıları (getAnnotations, .plink; parmakla/kaydırma modunda dokun), PDF formu (pdf-lib; ş/ğ/ı → s/g/i),

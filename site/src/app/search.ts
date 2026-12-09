@@ -114,6 +114,15 @@ export function statsView(): View {
     ${stat("cal", "#0369A1", `${last30}/30`, "Son 30 günde çalıştığın gün")}
     ${stat("cards", "#15803D", `${cards.length}`, `Bilgi kartı · ${cards.filter((c) => c.due <= Date.now()).length} tekrar bekliyor`)}
   </div>
+  ${(() => {
+    const st = store.get<Record<string, Record<string, number>>>("studyTime", {}), tot = store.get<Record<string, number>>("docTime", {});
+    const today = Object.values(st[dayKey()] ?? {}).reduce((a, b) => a + b, 0);
+    const week = [...Array(7).keys()].reduce((a, i) => { const d = new Date(); d.setDate(d.getDate() - i); return a + Object.values(st[dayKey(d)] ?? {}).reduce((x, y) => x + y, 0); }, 0);
+    const titles = new Map(store.get<{ id: string; title: string }[]>("docs", []).map((d) => [d.id, d.title]));
+    const top = Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const fm = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk`);
+    return `<section><div class="sh"><h2>Belgede çalışma süresi</h2></div><div class="card list"><div class="row"><div class="grow"><div class="t">Bugün ${fm(today)} · son 7 gün ${fm(week)}</div></div></div>${top.map(([id, m]) => `<a class="row" href="#/belge/${id}"><div class="grow"><div class="t">${esc(titles.get(id) ?? "Silinmiş belge")}</div></div><span class="left">${fm(m)}</span></a>`).join("")}</div></section>`;
+  })()}
   <section><div class="sh"><h2>Son 12 hafta</h2></div><div class="card pad"><div class="heat">${cells.join("")}</div><p class="s">Her kare bir gün; dolu kareler çalıştığın günler (deneme, kart, yazı, speaking, listening, belge).</p></div></section>
   ${cards.length ? `<section><div class="sh"><h2>Kart kutuları</h2></div><div class="card pad boxes">${boxes.map((n, i) => `<div><div class="vb"><i style="height:${cards.length ? (n / cards.length) * 100 : 0}%"></i></div><b>${n}</b><span class="s">Kutu ${i + 1}</span></div>`).join("")}</div></section>` : ""}
   <section><div class="sh"><h2>Pratik</h2></div><div class="grid2">

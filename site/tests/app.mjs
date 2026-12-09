@@ -834,6 +834,39 @@ if (process.env.ONLY10) { } else {
   await ctx.close();
 }
 
+// ---------- 14. Android tarayıcı: kalem, kalemle kaydırma, haftalar ----------
+{
+  console.log("\n14. Android (Pixel 7) kalem + haftalar");
+  const { ctx, page } = await newPage(devices["Pixel 7"]);
+  await page.goto(BASE + "#/calis"); await page.waitForSelector(".row .num");
+  const ws = await page.$$eval(".card.list .row .num", (xs) => xs.map((x) => +x.textContent));
+  check("Haftalar 1'den başlıyor ve sıralı", ws[0] === 1 && ws.every((w, i) => !i || w > ws[i - 1]) && ws.includes(12), ws.join(","));
+  await page.goto(BASE + "#/"); await page.waitForTimeout(300);
+  check("Bugün'de tüm haftalar bağlantısı", (await page.locator('a[href="#/calis"]', { hasText: "Tüm haftalar" }).count()) === 1);
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#nb");
+  await page.click("#nb"); await page.fill("#nbname", "Android"); await page.click("#nbok");
+  await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(500);
+  const pen = (type, x, y) => page.evaluate(([type, x, y]) => { const el = document.elementFromPoint(x, y).closest(".page"); el.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "pen", clientX: x, clientY: y, pressure: 0.6, bubbles: true, cancelable: true, isPrimary: true, buttons: type === "pointerup" ? 0 : 1 })); }, [type, x, y]);
+  const pmove = (x, y) => page.evaluate(([x, y]) => { window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 7, pointerType: "pen", clientX: x, clientY: y, pressure: 0.6, bubbles: true, buttons: 1 })); document.querySelector(".page").dispatchEvent(new PointerEvent("pointermove", { pointerId: 7, pointerType: "pen", clientX: x, clientY: y, pressure: 0.6, bubbles: true, buttons: 1 })); }, [x, y]);
+  const pup = (x, y) => page.evaluate(([x, y]) => { for (const t of [document.querySelector(".page"), window]) t.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, pointerType: "pen", clientX: x, clientY: y, bubbles: true })); }, [x, y]);
+  await pen("pointerdown", 120, 300); for (let i = 1; i <= 8; i++) await pmove(120 + i * 15, 300 + i * 6); await pup(240, 348); await page.waitForTimeout(700);
+  const n1 = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open("sounote", 1); r.onsuccess = () => { const st = r.result.transaction("files").objectStore("files"); const ks = st.getAllKeys(); ks.onsuccess = () => { const k = ks.result.find((x) => String(x).startsWith("ink:")); if (!k) return res(0); const q = r.result.transaction("files").objectStore("files").get(k); q.onsuccess = () => res(q.result?.pages?.[0]?.length ?? 0); }; }; }));
+  check("Android'de kalem (pointerType pen) çiziyor", n1 >= 1, `${n1} çizgi`);
+  check("kalemle kaydır düğmesi görünür", await page.isVisible("#penpan"));
+  await page.click("#penpan"); await page.waitForTimeout(200);
+  check("kalemle kaydır açılınca Kaydır aracı seçili", await page.evaluate(() => document.querySelector("#penpan").classList.contains("on") && document.querySelector('[data-tool="hand"]').classList.contains("on")));
+  for (let i = 0; i < 4; i++) { await page.click("#zin"); await page.waitForTimeout(150); }
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300);
+  const y0 = await page.evaluate(() => scrollY);
+  await pen("pointerdown", 200, 500); for (let i = 1; i <= 8; i++) await pmove(200, 500 - i * 30); await pup(200, 260); await page.waitForTimeout(300);
+  const y1 = await page.evaluate(() => scrollY);
+  const n2 = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open("sounote", 1); r.onsuccess = () => { const ks = r.result.transaction("files").objectStore("files").getAllKeys(); ks.onsuccess = () => { const k = ks.result.find((x) => String(x).startsWith("ink:")); const q = r.result.transaction("files").objectStore("files").get(k); q.onsuccess = () => res(q.result?.pages?.[0]?.length ?? 0); }; }; }));
+  check("kalem sürükleyince sayfa kayıyor, çizmiyor", y1 > y0 + 100 && n2 === n1, `${y0} → ${y1}, çizgi ${n2}`);
+  await page.click("#penpan"); await page.waitForTimeout(200);
+  check("tekrar basınca kaleme dönüyor", await page.evaluate(() => document.querySelector('[data-tool="pen"]').classList.contains("on")));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

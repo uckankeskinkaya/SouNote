@@ -32,8 +32,8 @@ export function homeView(): View {
   const due = store.get<{ due: number }[]>("cards", []).filter((c) => c.due <= Date.now()).length;
   const st = streak();
   return { html: `${header(hello, `${now.getDate()} ${MONTHS[now.getMonth()]} ${WEEKDAYS[dayIdx]}${w > 0 ? " · Hafta " + w : ""}`, "", `<a class="iconbtn" href="#/ara" aria-label="Ara">${icon("search")}</a>`)}
-  ${today.length ? `<section><div class="sh"><h2>Bugün derste</h2><a href="#/hafta/${w}">Tüm hafta</a></div><div class="card list">${today.map((r) => resourceRow(r)).join("")}</div></section>` :
-    w > 0 ? `<section><div class="sh"><h2>Bu hafta</h2></div><a class="card cta" href="#/hafta/${w}"><div><div class="t">Hafta ${w} kaynakları</div><div class="s">${weekRange(w)}</div></div>${icon("next", "i chev")}</a></section>` : ""}
+  ${today.length ? `<section><div class="sh"><h2>Bugün derste</h2><span class="links"><a href="#/hafta/${w}">Tüm hafta</a> · <a class="more" href="#/calis">Tüm haftalar (1–${Math.max(...weeks())})</a></span></div><div class="card list">${today.map((r) => resourceRow(r)).join("")}</div></section>` :
+    w > 0 ? `<section><div class="sh"><h2>Bu hafta</h2><a class="more" href="#/calis">Tüm haftalar (1–${Math.max(...weeks())})</a></div><a class="card cta" href="#/hafta/${w}"><div><div class="t">Hafta ${w} kaynakları</div><div class="s">${weekRange(w)}</div></div>${icon("next", "i chev")}</a></section>` : ""}
   <section><div class="sh"><h2>Yaklaşanlar</h2><a href="#/takvim">Takvim</a></div><div class="card list">${ups.map(examRow).join("") || `<div class="empty">Yaklaşan sınav yok</div>`}</div></section>
   <section><div class="sh"><h2>Hızlı başla</h2></div><div class="tiles">
     <a class="tile" href="#/deneme">${icon("quiz")}<span>Deneme sınavı</span></a>
@@ -53,7 +53,7 @@ export function homeView(): View {
 
 export function weeksView(): View {
   const now = weekOf(new Date());
-  const ws = weeks().filter((w) => w > 0).reverse();
+  const ws = weeks().filter((w) => w > 0);
   return { html: `${header("Çalış", "Haftanın kaynakları ve pratik")}
   ${practiceStrip()}
   <nav class="seg"><a class="on" href="#/calis">Haftalar</a><a href="#/dersler">Dersler</a><a href="#/harita">Konu haritası</a></nav>
@@ -61,7 +61,7 @@ export function weeksView(): View {
     const n = [...weekResources(w).values()].reduce((a, b) => a + b.filter((r) => !r.missing).length, 0);
     const done = store.get<string[]>("weekDone", []).filter((k) => k.startsWith(w + ":")).length;
     return `<a class="row" href="#/hafta/${w}"><span class="num${w === now ? " cur" : ""}">${w}</span><div class="grow"><div class="t">Hafta ${w}${w === now ? " · bu hafta" : ""}</div><div class="s">${weekRange(w)} · ${n} kaynak${done ? ` · ${done} tamam` : ""}</div></div>${icon("next", "i chev")}</a>`;
-  }).join("")}</div>` };
+  }).join("")}</div>`, mount: (root) => { root.querySelector(".num.cur")?.closest(".row")?.scrollIntoView({ block: "center" }); } };
 }
 
 export function practiceStrip(): string {

@@ -3,8 +3,8 @@
 // Böylece telefondaki SouNote ile web arasında notlar iki yönlü taşınabilir. Ses kayıtları pakete girmez.
 
 export interface PStroke { t: "pen" | "hl" | "tape"; c: string; w: number; pts: number[]; l?: number; k?: "ball" | "pencil"; sq?: boolean }
-export interface PText { x: number; y: number; s: number; c: string; text: string; stamp?: boolean }
-export interface PImg { x: number; y: number; w: number; h: number; src: string }
+export interface PText { x: number; y: number; s: number; c: string; text: string; stamp?: boolean; b?: boolean; bg?: string; r?: number }
+export interface PImg { x: number; y: number; w: number; h: number; src: string; r?: number }
 export interface PInk { pages: Record<number, PStroke[]>; texts: Record<number, PText[]>; images: Record<number, PImg[]>; layers: { name: string; hidden: boolean }[]; active: number; bookmarks: number[] }
 export interface Package { title: string; sha256: string; sender: string; pdf: Uint8Array; ink: PInk }
 
@@ -111,7 +111,7 @@ const argb = (hex: string) => (0xff000000 | parseInt(hex.slice(1, 7), 16)) | 0;
 const toHex = (c: number) => "#" + ((c >>> 0) & 0xffffff).toString(16).padStart(6, "0").toUpperCase();
 const textW = (t: PText) => t.s * Math.max(1, ...t.text.split("\n").map((l) => l.length)) * (t.stamp ? 1 : 0.55);
 
-export function writePage(strokes: PStroke[], texts: PText[], images: { x: number; y: number; w: number; h: number; file: string }[], stampBase: number): Uint8Array {
+export function writePage(strokes: PStroke[], texts: PText[], images: { x: number; y: number; w: number; h: number; file: string; r?: number }[], stampBase: number): Uint8Array {
   const o = new Out();
   o.int(MAGIC); o.int(VERSION);
   o.int(strokes.length);
@@ -125,14 +125,14 @@ export function writePage(strokes: PStroke[], texts: PText[], images: { x: numbe
   texts.forEach((t, i) => {
     o.long(stampBase + i); o.float(t.x); o.float(t.y); o.float(textW(t) + 8); o.float(t.s); o.int(argb(t.c));
     const b = new TextEncoder().encode(t.text); o.int(b.length); o.bytes(b);
-    o.bool(!!t.stamp); o.int(0); o.float(0);
+    o.bool(!!(t.stamp || t.b)); o.int(t.bg ? argb(t.bg) : 0); o.float(t.r ?? 0);
   });
   o.int(images.length);
-  images.forEach((im, i) => { o.long(stampBase + 1000 + i); o.float(im.x); o.float(im.y); o.float(im.w); o.float(im.h); o.utf(im.file); o.float(0); });
+  images.forEach((im, i) => { o.long(stampBase + 1000 + i); o.float(im.x); o.float(im.y); o.float(im.w); o.float(im.h); o.utf(im.file); o.float(im.r ?? 0); });
   return o.done();
 }
 
-export function readPage(b: Uint8Array): { strokes: (PStroke & { layerId: number })[]; texts: PText[]; images: { x: number; y: number; w: number; h: number; file: string }[] } {
+export function readPage(b: Uint8Array): { strokes: (PStroke & { layerId: number })[]; texts: PText[]; images: { x: number; y: number; w: number; h: number; file: string; r?: number }[] } {
   const r = new In(b);
   if (r.int() !== MAGIC) throw new Error("Tanınmayan not dosyası");
   const ver = r.int(); if (ver > VERSION) throw new Error("Daha yeni sürümle kaydedilmiş");
@@ -148,10 +148,11 @@ export function readPage(b: Uint8Array): { strokes: (PStroke & { layerId: number
   const texts = Array.from({ length: r.int() }, () => {
     r.long(); const x = r.float(), y = r.float(); r.float(); const s = r.float(), c = toHex(r.int());
     const text = new TextDecoder().decode(r.bytes(r.int()));
-    let bold = false; if (ver >= 3) { bold = r.bool(); r.int(); } if (ver >= 4) r.float();
-    return { x, y, s, c, text, ...(bold && text.length <= 2 ? { stamp: true } : {}) };
+    let bold = false, bgI = 0, rot = 0; if (ver >= 3) { bold = r.bool(); bgI = r.int(); } if (ver >= 4) rot = r.float();
+    const stamp = bold && text.length <= 2;
+    return { x, y, s, c, text, ...(stamp ? { stamp: true } : bold ? { b: true } : {}), ...(bgI ? { bg: toHex(bgI) } : {}), ...(rot ? { r: rot } : {}) };
   });
-  const images = ver < 2 ? [] : Array.from({ length: r.int() }, () => { r.long(); const im = { x: r.float(), y: r.float(), w: r.float(), h: r.float(), file: r.utf() }; if (ver >= 4) r.float(); return im; });
+  const images = ver < 2 ? [] : Array.from({ length: r.int() }, () => { r.long(); const im: { x: number; y: number; w: number; h: number; file: string; r?: number } = { x: r.float(), y: r.float(), w: r.float(), h: r.float(), file: r.utf() }; if (ver >= 4) { const a = r.float(); if (a) im.r = a; } return im; });
   return { strokes, texts, images };
 }
 
@@ -179,7 +180,7 @@ export async function buildPackage(title: string, pdf: Uint8Array, ink: PInk, se
     const images = (ink.images[p] ?? []).map((im) => {
       let file = imgFiles.get(im.src);
       if (!file) { file = `w${base}-${imgFiles.size}.${extOf(im.src)}`; imgFiles.set(im.src, file); entries.push([`ink/img/${file}`, dataUrlBytes(im.src)]); }
-      return { x: im.x, y: im.y, w: im.w, h: im.h, file };
+      return { x: im.x, y: im.y, w: im.w, h: im.h, file, ...(im.r ? { r: im.r } : {}) };
     });
     if (!strokes.length && !texts.length && !images.length) continue;
     entries.push([`ink/${p}.bin`, writePage(strokes, texts, images, base)]); base += 2000;
@@ -217,7 +218,7 @@ export async function readPackage(buf: Uint8Array): Promise<Package> {
       const pg = readPage(data);
       if (pg.strokes.length) ink.pages[p] = pg.strokes.map(({ layerId, ...s }) => ({ ...s, l: ids.get(layerId) ?? 0 }));
       if (pg.texts.length) ink.texts[p] = pg.texts;
-      const imgs = pg.images.map((im) => { const b = files.get(`ink/img/${im.file}`); return b ? { x: im.x, y: im.y, w: im.w, h: im.h, src: toDataUrl(b, im.file) } : null; }).filter(Boolean) as PImg[];
+      const imgs = pg.images.map((im) => { const b = files.get(`ink/img/${im.file}`); return b ? { x: im.x, y: im.y, w: im.w, h: im.h, src: toDataUrl(b, im.file), ...(im.r ? { r: im.r } : {}) } : null; }).filter(Boolean) as PImg[];
       if (imgs.length) ink.images[p] = imgs;
     } catch { /* bozuk sayfa atlanır */ }
   }

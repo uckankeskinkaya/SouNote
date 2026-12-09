@@ -8,7 +8,7 @@ import type { View } from "./main";
 
 type Tool = "pen" | "hl" | "eraser" | "shape" | "lasso" | "text" | "stamp" | "tape" | "laser" | "hand";
 type ShapeKind = "line" | "arrow" | "rect" | "ellipse" | "triangle";
-interface Stroke { t: "pen" | "hl" | "tape"; c: string; w: number; pts: number[]; l?: number; open?: boolean; k?: "ball" | "pencil" }
+interface Stroke { t: "pen" | "hl" | "tape"; c: string; w: number; pts: number[]; l?: number; open?: boolean; k?: "ball" | "pencil"; sq?: boolean; a?: string; ms?: number }
 type PenType = "fountain" | "ball" | "pencil";
 const PEN_TYPES: [PenType, string][] = [["fountain", "Dolma"], ["ball", "Tükenmez"], ["pencil", "Kurşun"]];
 interface TextBox { x: number; y: number; s: number; c: string; text: string; stamp?: boolean }
@@ -119,7 +119,7 @@ export async function viewerView(id: string): Promise<View> {
     const s = doc.landscape ? { w: A4.h, h: A4.w } : A4;
     sizes = Array.from({ length: doc.pages ?? 1 }, () => ({ ...s }));
   }
-  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType, snap: true, penRing: true, recent: [] as string[] });
+  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType, snap: true, penRing: true, smartHl: true, recent: [] as string[] });
   prefs.tape ??= TAPE_COLORS[0]; prefs.recent ??= []; prefs.penRing ??= true; prefs.penType ??= "fountain"; prefs.spread ??= false; prefs.shape ??= "rect"; prefs.stamp ??= STAMPS[0];
   if (!TOOLS.some(([t]) => t === prefs.tool)) prefs.tool = "pen";
   const startPage = Math.min(sizes.length - 1, store.get<Record<string, number>>("lastPage", {})[id] ?? 0);
@@ -201,6 +201,7 @@ export async function viewerView(id: string): Promise<View> {
           await page.render({ canvas: off, canvasContext: off.getContext("2d")!, viewport: vp }).promise;
           if (rendered.get(i) !== s) return;
           c.width = W; c.height = H; c.getContext("2d")!.drawImage(off, 0, 0);
+          showLinks(i);
         } else {
           c.width = W; c.height = H;
           drawTemplate(c.getContext("2d")!, doc!.template ?? "lined", sizes[i], s * dpr, doc!.paper);
@@ -236,7 +237,7 @@ export async function viewerView(id: string): Promise<View> {
           ctx.globalAlpha = 1; return;
         }
         if (st.t === "hl") {
-          ctx.globalAlpha = 0.35; ctx.lineWidth = st.w * k; ctx.beginPath(); ctx.moveTo(p[0] * k, p[1] * k);
+          ctx.globalAlpha = 0.35; ctx.lineWidth = st.w * k; if (st.sq) ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(p[0] * k, p[1] * k);
           for (let i = 3; i < p.length; i += 3) ctx.lineTo(p[i] * k, p[i + 1] * k);
           ctx.stroke(); ctx.globalAlpha = 1; return;
         }
@@ -460,6 +461,108 @@ export async function viewerView(id: string): Promise<View> {
         if (!t) return false;
         t.open = !t.open; drawInk(page); save(); return true;
       }
+      // ---------- PDF metni ve bağlantıları: akıllı fosforlu, bağlantıya dokun ----------
+      type R = { x: number; y: number; w: number; h: number };
+      const textCache = new Map<number, Promise<R[]>>();
+      const linkCache = new Map<number, Promise<(R & { url?: string; dest?: unknown })[]>>();
+      const textBoxes = (i: number): Promise<R[]> => {
+        if (!pdf) return Promise.resolve([]);
+        let r = textCache.get(i);
+        if (!r) {
+          r = (async () => {
+            const pg = await pdf.getPage(i + 1); const vp = pg.getViewport({ scale: 1 });
+            return (await pg.getTextContent()).items.filter((it: any) => it.str?.trim() && it.width > 0).map((it: any) => {
+              const [x, y] = vp.convertToViewportPoint(it.transform[4], it.transform[5]);
+              const fh = Math.hypot(it.transform[2], it.transform[3]) || it.height || 10;
+              return { x, y: y - fh * 0.82, w: it.width, h: fh * 1.08 };
+            });
+          })().catch(() => []);
+          textCache.set(i, r);
+        }
+        return r;
+      };
+      /** Akıllı fosforlu (Android: metin alanları): çizgiyi geçtiği metin satırlarına düz bantlar olarak oturtur; metin yoksa olduğu gibi kalır. */
+      async function smartHl(page: number, st: Stroke) {
+        const boxes = await textBoxes(page); if (!boxes.length) return;
+        const p = st.pts;
+        const hit = boxes.filter((b) => { for (let i = 0; i < p.length; i += 3) if (p[i] >= b.x - 2 && p[i] <= b.x + b.w + 2 && p[i + 1] >= b.y - 1 && p[i + 1] <= b.y + b.h + 1) return true; return false; });
+        if (!hit.length) return;
+        const lines: { y: number; h: number; x0: number; x1: number }[] = [];
+        for (const b of hit.sort((a, c) => a.y - c.y)) {
+          const l = lines.find((q) => Math.abs(q.y + q.h / 2 - (b.y + b.h / 2)) < Math.min(q.h, b.h) / 2);
+          if (l) { const top = Math.min(l.y, b.y), bot = Math.max(l.y + l.h, b.y + b.h); l.y = top; l.h = bot - top; l.x0 = Math.min(l.x0, b.x); l.x1 = Math.max(l.x1, b.x + b.w); }
+          else lines.push({ y: b.y, h: b.h, x0: b.x, x1: b.x + b.w });
+        }
+        const out: Stroke[] = lines.map((l, idx) => {
+          const xs: number[] = []; for (let i = 0; i < p.length; i += 3) if (p[i + 1] >= l.y - 1 && p[i + 1] <= l.y + l.h + 1) xs.push(p[i]);
+          let a = Math.max(l.x0, Math.min(...xs)), b = Math.min(l.x1, Math.max(...xs));
+          if (idx > 0) a = l.x0;
+          if (idx < lines.length - 1) b = l.x1;
+          const cy = l.y + l.h / 2;
+          return { t: "hl" as const, c: st.c, w: l.h, pts: [a, cy, 0.5, b, cy, 0.5], l: st.l, sq: true };
+        }).filter((s) => s.pts[3] - s.pts[0] > 1);
+        const list = ink.pages[page] ?? []; const at = list.indexOf(st);
+        if (!out.length || at < 0) return;
+        list.splice(at, 1, ...out); drawInk(page); save();
+      }
+      const links = (i: number) => {
+        if (!pdf) return Promise.resolve([]);
+        let r = linkCache.get(i);
+        if (!r) {
+          r = (async () => {
+            const pg = await pdf.getPage(i + 1); const vp = pg.getViewport({ scale: 1 });
+            return (await pg.getAnnotations()).filter((a: any) => a.subtype === "Link" && (a.url || a.dest)).map((a: any) => {
+              const [x1, y1] = vp.convertToViewportPoint(a.rect[0], a.rect[1]), [x2, y2] = vp.convertToViewportPoint(a.rect[2], a.rect[3]);
+              return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), url: a.url as string | undefined, dest: a.dest };
+            });
+          })().catch(() => []);
+          linkCache.set(i, r);
+        }
+        return r;
+      };
+      function showLinks(i: number) {
+        const el = pageEls()[i]; if (!pdf || !el || el.dataset.links) return;
+        el.dataset.links = "1";
+        setTimeout(() => links(i).then((ls) => ls.forEach((l) => {
+          const d = document.createElement("div"); d.className = "plink";
+          Object.assign(d.style, { left: (l.x / sizes[i].w) * 100 + "%", top: (l.y / sizes[i].h) * 100 + "%", width: (l.w / sizes[i].w) * 100 + "%", height: (l.h / sizes[i].h) * 100 + "%" });
+          d.title = l.url ?? "Sayfa bağlantısı"; el.appendChild(d);
+        })), 0); // mount sırasında çağrılırsa önbellek henüz tanımlı değil
+      }
+      /** PDF bağlantısı (Android 15+ bağlantılar): parmakla ya da kaydırma modunda dokununca açılır. */
+      async function followLink(page: number, x: number, y: number) {
+        const l = (await links(page)).find((q) => x >= q.x - 2 && x <= q.x + q.w + 2 && y >= q.y - 2 && y <= q.y + q.h + 2);
+        if (!l) return false;
+        if (l.url) { if (/^(https?:|mailto:)/i.test(l.url)) { window.open(l.url, "_blank", "noopener"); toast("Bağlantı açılıyor"); } return true; }
+        try {
+          const d = typeof l.dest === "string" ? await pdf.getDestination(l.dest) : l.dest;
+          const ref = (d as unknown[])?.[0];
+          const idx = typeof ref === "number" ? ref : await pdf.getPageIndex(ref);
+          goPage(idx); toast(`Sayfa ${idx + 1}`);
+        } catch { /* hedefi bozuk bağlantı */ }
+        return true;
+      }
+      // ---------- sesle eşleşen notlar (Android Stroke.audioFile/audioMs) ----------
+      let player: HTMLAudioElement | null = null; let playerKey = "";
+      const nearStroke = (s: Stroke, x: number, y: number) => { for (let i = 0; i < s.pts.length; i += 3) if (Math.hypot(s.pts[i] - x, s.pts[i + 1] - y) < 8 + s.w) return true; return false; };
+      function playStrokeAudio(page: number, x: number, y: number): boolean {
+        const st = [...(ink.pages[page] ?? [])].reverse().find((s) => s.a && visible(s) && nearStroke(s, x, y));
+        if (!st?.a) return false;
+        const key = st.a;
+        if (rec && key === `audio:${id}:${recStart}`) { toast("Kayıt sürüyor; bitince dinleyebilirsin"); return true; }
+        (async () => {
+          const at = Math.max(0, (st.ms ?? 0) / 1000 - 1);
+          if (player && playerKey === key && !player.paused) { player.pause(); toast("Durduruldu"); return; }
+          const blob = await files.get<Blob>(key);
+          if (!blob) { toast("Bu notun ses kaydı bulunamadı"); return; }
+          if (!player || playerKey !== key) { player?.pause(); if (player?.src) URL.revokeObjectURL(player.src); player = new Audio(URL.createObjectURL(blob)); playerKey = key; }
+          const p = player;
+          const go = () => { p.currentTime = at; p.play().catch(() => toast("Ses çalınamadı")); };
+          if (p.readyState >= 1) go(); else p.addEventListener("loadedmetadata", go, { once: true });
+          toast(`Kayıt ${Math.floor(at / 60)}:${String(Math.floor(at % 60)).padStart(2, "0")}'dan çalıyor · tekrar dokun: durdur`);
+        })();
+        return true;
+      }
       pageEls().forEach((el, page) => {
         el.addEventListener("pointerdown", (e) => {
           if (e.pointerType === "touch" && penDown) return; // avuç içi
@@ -554,7 +657,7 @@ export async function viewerView(id: string): Promise<View> {
           if (pt) {
             pointers.delete(e.pointerId);
             // parmakla kısa dokunuş: ezber bandını aç/kapat
-            if (!pinch && pointers.size === 0 && e.type === "pointerup" && Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) < 8) { const [x, y] = toPt(pt.el, e, pt.page); toggleTape(pt.page, x, y); }
+            if (!pinch && pointers.size === 0 && e.type === "pointerup" && Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) < 8) { const [x, y] = toPt(pt.el, e, pt.page); if (!toggleTape(pt.page, x, y) && !playStrokeAudio(pt.page, x, y)) followLink(pt.page, x, y); }
             if (pointers.size < 2 && pinch) { pinch = null; layout(); }
             return;
           }
@@ -564,7 +667,11 @@ export async function viewerView(id: string): Promise<View> {
           if (!cur || cur.page !== page) return;
           const st = cur.st;
           const tiny = (tool === "shape" || tool === "tape") && Math.hypot((cur.x1 ?? cur.x0) - cur.x0, (cur.y1 ?? cur.y0) - cur.y0) < 3;
-          if (tool !== "eraser" && st.pts.length >= 3 && !tiny) { (ink.pages[page] ??= []).push(st); save(); }
+          if (tool !== "eraser" && st.pts.length >= 3 && !tiny) {
+            if (rec && st.t === "pen") { st.a = `audio:${id}:${recStart}`; st.ms = Date.now() - recStart; }
+            (ink.pages[page] ??= []).push(st); save();
+            if (st.t === "hl" && pdf && prefs.smartHl !== false && !cur.edge) smartHl(page, st);
+          }
           else if (tiny) undo.pop();
           cur = null; penDown = false; drawInk(page);
         };
@@ -611,7 +718,7 @@ export async function viewerView(id: string): Promise<View> {
         const fingerToggle = `<label class="fin"><input type="checkbox" id="finger" ${prefs.finger ? "checked" : ""}> Parmakla çiz</label>`;
         let h = "";
         if (tool === "pen" || tool === "text") h = (tool === "pen" ? `<div class="seg mini">${PEN_TYPES.map(([k, l]) => `<a data-pt="${k}" class="${k === prefs.penType ? "on" : ""}">${l}</a>`).join("")}</div>` : "") + colorRow() + (tool === "pen" ? widthRow() : "") + layerChip();
-        else if (tool === "hl") h = HL_COLORS.map((c) => `<button class="sw ${c === prefs.hl ? "on" : ""}" data-h="${c}" style="background:${c}"></button>`).join("") + layerChip();
+        else if (tool === "hl") h = HL_COLORS.map((c) => `<button class="sw ${c === prefs.hl ? "on" : ""}" data-h="${c}" style="background:${c}"></button>`).join("") + (pdf ? `<label class="fin"><input type="checkbox" id="smarthl" ${prefs.smartHl !== false ? "checked" : ""}> Akıllı (metne oturur)</label>` : "") + layerChip();
         else if (tool === "eraser") h = `<span class="s">Silmek istediğin çizginin üstünden geç${ink.layers.length > 1 ? " (sadece etkin katman)" : ""}</span>${layerChip()}`;
         else if (tool === "shape") h = `<div class="seg mini">${SHAPES.map(([k, l]) => `<a data-shape="${k}" class="${k === prefs.shape ? "on" : ""}">${l}</a>`).join("")}</div>${colorRow()}${widthRow()}`;
         else if (tool === "stamp") h = `<div class="stamps">${STAMPS.map((s) => `<button class="stampbtn ${s === prefs.stamp ? "on" : ""}" data-stamp="${s}" style="color:${prefs.color}">${s}</button>`).join("")}</div><button class="chip" id="stickers">${icon("image")}Çıkartmalar</button>${colorRow()}`;
@@ -635,6 +742,7 @@ export async function viewerView(id: string): Promise<View> {
         sub.querySelector<HTMLInputElement>("#w")?.addEventListener("input", (e) => { prefs.width = Number((e.target as HTMLInputElement).value); (sub.querySelector(".wv") as HTMLElement).textContent = prefs.width.toFixed(1); savePrefs(); });
         sub.querySelector<HTMLInputElement>("#finger")?.addEventListener("change", (e) => { prefs.finger = (e.target as HTMLInputElement).checked; savePrefs(); paintTools(); });
         sub.querySelector("#layerchip")?.addEventListener("click", layersDialog);
+        sub.querySelector<HTMLInputElement>("#smarthl")?.addEventListener("change", (e) => { prefs.smartHl = (e.target as HTMLInputElement).checked; savePrefs(); });
         sub.querySelector("#stickers")?.addEventListener("click", stickersDialog);
       }
       root.querySelectorAll<HTMLElement>("[data-tool]").forEach((b) => b.addEventListener("click", () => {
@@ -780,6 +888,39 @@ export async function viewerView(id: string): Promise<View> {
       // ---------- ses kaydı (Android: ders ses kaydı) ----------
       let rec: MediaRecorder | null = null; let recStart = 0;
       const recdot = root.querySelector<HTMLElement>("#recdot")!;
+      /** PDF formu doldurma (Android 15+ PdfRenderer form API'sinin web karşılığı; pdf-lib). */
+      async function formDialog() {
+        const { PDFDocument, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup, PDFOptionList } = await import("pdf-lib");
+        const pd = await PDFDocument.load(new Uint8Array(await (await files.get<Blob>("pdf:" + id))!.arrayBuffer()), { ignoreEncryption: true });
+        const fields = pd.getForm().getFields().filter((f) => !f.isReadOnly() && (f instanceof PDFTextField || f instanceof PDFCheckBox || f instanceof PDFDropdown || f instanceof PDFRadioGroup || f instanceof PDFOptionList));
+        if (!fields.length) { toast("Bu PDF'te doldurulacak form alanı yok"); return; }
+        const body = `<div class="formfields">${fields.map((f, i) => {
+          const n = esc(f.getName());
+          if (f instanceof PDFTextField) return `<label class="field"><span>${n}</span>${f.isMultiline() ? `<textarea data-f="${i}" rows="3">${esc(f.getText() ?? "")}</textarea>` : `<input data-f="${i}" value="${esc(f.getText() ?? "")}">`}</label>`;
+          if (f instanceof PDFCheckBox) return `<label class="fin"><input type="checkbox" data-f="${i}" ${f.isChecked() ? "checked" : ""}> ${n}</label>`;
+          const g = f as unknown as { getSelected(): string[]; getOptions(): string[]; select(v: string): void; clear(): void };
+          const cur = f instanceof PDFRadioGroup ? f.getSelected() : g.getSelected()[0];
+          return `<label class="field"><span>${n}</span><select data-f="${i}"><option value=""></option>${g.getOptions().map((o) => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`;
+        }).join("")}</div><div class="actions"><button class="btn" data-a="save">Kaydet</button></div><p class="s">Değerler PDF'in kendisine yazılır; dışa aktarınca ve yazdırınca da görünür.</p>`;
+        modal("Form alanları", body, async (a, _el, m) => {
+          if (a !== "save") return;
+          // PDF'in standart yazı tipi ş, ğ, ı harflerini yazamıyor: gerekirse en yakın harfe çevrilir
+          const fold = (v: string) => v.replace(/ı/g, "i").replace(/İ/g, "I").replace(/ş/g, "s").replace(/Ş/g, "S").replace(/ğ/g, "g").replace(/Ğ/g, "G");
+          const apply = (folded: boolean) => m.querySelectorAll<HTMLInputElement>("[data-f]").forEach((inp) => {
+            const f = fields[Number(inp.dataset.f)]; const v = folded ? fold(inp.value) : inp.value;
+            if (f instanceof PDFTextField) f.setText(v || undefined);
+            else if (f instanceof PDFCheckBox) { if (inp.checked) f.check(); else f.uncheck(); }
+            else if (f instanceof PDFRadioGroup) { if (v) f.select(v); else f.clear(); }
+            else { const g = f as unknown as { getSelected(): string[]; getOptions(): string[]; select(v: string): void; clear(): void }; if (v) g.select(v); else g.clear(); }
+          });
+          let bytes: Uint8Array;
+          try { apply(false); bytes = await pd.save(); }
+          catch { apply(true); bytes = await pd.save(); toast("ş, ğ, ı harfleri PDF formunda s, g, i olarak yazıldı", 4000); }
+          await files.set("pdf:" + id, new Blob([bytes as BlobPart], { type: "application/pdf" }));
+          m.remove(); toast("Form kaydedildi"); await reload();
+        });
+      }
+
       async function toggleRecording() {
         if (rec) { rec.stop(); return; }
         if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { toast("Bu tarayıcı ses kaydını desteklemiyor"); return; }
@@ -844,7 +985,7 @@ export async function viewerView(id: string): Promise<View> {
           ${row("png", "image", `Sayfa ${cp + 1}'i resim (PNG) olarak indir`)}
           ${row("pages", "pdf", "Sayfalar", "Git, ekle, çoğalt, taşı, sil")}
           ${row("bookmarks", "bookmark", "Yer imleri", ink.bookmarks.length ? `${ink.bookmarks.length} yer imi` : "")}
-          ${pdf ? row("search", "search", "PDF'te ara") : ""}
+          ${pdf ? row("search", "search", "PDF'te ara") + row("form", "task", "Form alanlarını doldur", "PDF'teki doldurulabilir alanlar") : ""}
           ${row("layers", "layers", "Katmanlar", `${ink.layers.length} katman · etkin: ${esc(ink.layers[ink.active].name)}`)}
           ${row("image", "image", "Resim ekle", "Galeriden ya da dosyadan")}
           ${row("record", "mic", rec ? "Ses kaydını durdur" : "Ses kaydını başlat", "Ders anlatımını kaydet")}
@@ -880,6 +1021,7 @@ export async function viewerView(id: string): Promise<View> {
           if (a === "pages") pagesDialog();
           if (a === "bookmarks") bookmarksDialog();
           if (a === "search") searchDialog();
+          if (a === "form") formDialog();
           if (a === "layers") layersDialog();
           if (a === "image") imgInput.click();
           if (a === "record") toggleRecording();
@@ -932,7 +1074,7 @@ export async function viewerView(id: string): Promise<View> {
             for (let j = 3; j < pts.length; j += 3) d += ` L ${pts[j].toFixed(2)} ${pts[j + 1].toFixed(2)}`;
             if (pts.length === 3) d += ` L ${(pts[0] + 0.1).toFixed(2)} ${pts[1].toFixed(2)}`;
             let avg = 0; for (let j = 2; j < pts.length; j += 3) avg += pts[j]; avg /= pts.length / 3;
-            p.drawSvgPath(d, { x: 0, y: h, borderColor: hex(st.c), borderWidth: st.t === "hl" ? st.w : st.w * (0.55 + 0.9 * avg), borderOpacity: st.t === "hl" ? 0.35 : st.k === "pencil" ? 0.72 : 1, borderLineCap: LineCapStyle.Round });
+            p.drawSvgPath(d, { x: 0, y: h, borderColor: hex(st.c), borderWidth: st.t === "hl" ? st.w : st.w * (0.55 + 0.9 * avg), borderOpacity: st.t === "hl" ? 0.35 : st.k === "pencil" ? 0.72 : 1, borderLineCap: st.sq ? LineCapStyle.Butt : LineCapStyle.Round });
           }
           for (const tb of ink.texts[i] ?? []) {
             if (tb.stamp) {

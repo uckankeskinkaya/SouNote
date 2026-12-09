@@ -106,6 +106,7 @@ async function newPage(opts = {}) {
   return { ctx, page };
 }
 
+if (process.env.ONLY10) { } else {
 // ---------- 1. temel ekranlar ----------
 {
   const { ctx, page } = await newPage(devices["iPhone 13"]);
@@ -641,6 +642,94 @@ async function newPage(opts = {}) {
   check("vurgu rengi değişiyor", (await ph.page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent"))).trim().toUpperCase() === "#6FD3A8");
   await ph.page.screenshot({ path: `${OUT}/telefon-ayarlar-koyu.png` });
   await ph.ctx.close();
+}
+
+} // ONLY10
+// ---------- 10. akıllı fosforlu, PDF bağlantıları, form doldurma, sesle eşleşen notlar ----------
+{
+  const { PDFDocument, StandardFonts, PDFName, PDFString, PDFNull } = await import("pdf-lib");
+  const { writeFile } = await import("node:fs/promises");
+  const pd = await PDFDocument.create(); const f = await pd.embedFont(StandardFonts.Helvetica);
+  const p1 = pd.addPage([595, 842]), p2 = pd.addPage([595, 842]);
+  p1.drawText("Smart highlight line here and more words", { x: 50, y: 780, size: 14, font: f });
+  p1.drawText("Open the website", { x: 50, y: 700, size: 14, font: f });
+  p1.drawText("Go to page two", { x: 50, y: 650, size: 14, font: f });
+  p2.drawText("Second page", { x: 50, y: 780, size: 14, font: f });
+  const annots = pd.context.obj([
+    pd.context.obj({ Type: "Annot", Subtype: "Link", Rect: [50, 695, 170, 715], Border: [0, 0, 0], A: { Type: "Action", S: "URI", URI: PDFString.of("https://example.com/sounote") } }),
+    pd.context.obj({ Type: "Annot", Subtype: "Link", Rect: [50, 645, 160, 665], Border: [0, 0, 0], Dest: [p2.ref, PDFName.of("XYZ"), PDFNull, PDFNull, PDFNull] }),
+  ]);
+  p1.node.set(PDFName.of("Annots"), annots);
+  const form = pd.getForm();
+  form.createTextField("Ad").addToPage(p1, { x: 50, y: 560, width: 200, height: 22 });
+  form.createCheckBox("Onay").addToPage(p1, { x: 50, y: 520, width: 16, height: 16 });
+  const pdfPath = path.join(OUT, "form.pdf"); await writeFile(pdfPath, await pd.save());
+
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+  await ctx.route("https://example.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>ok</p>" }));
+  await ctx.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => ({ getTracks: () => [{ stop() {} }] });
+    window.MediaRecorder = class { constructor() { this.mimeType = "audio/wav"; } start() {} stop() {
+      const sr = 8000, n = sr * 20, b = new ArrayBuffer(44 + n), v = new DataView(b), s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      s(0, "RIFF"); v.setUint32(4, 36 + n, true); s(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, "data"); v.setUint32(40, n, true); new Uint8Array(b, 44).fill(128);
+      this.ondataavailable?.({ data: new Blob([b], { type: "audio/wav" }) }); setTimeout(() => this.onstop?.(), 0);
+    } };
+  });
+  page.removeAllListeners("dialog"); page.on("dialog", (d) => d.accept()); page.on("pageerror", (e) => console.log("PAGEERR", e.message)); page.on("console", (m) => m.type() === "error" && console.log("CONSOLE", m.text()));
+  await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#pdf", { state: "attached" });
+  await page.setInputFiles("#pdf", pdfPath); await page.waitForSelector(".doc");
+  await page.click(".doc .cover"); await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(900);
+  const inkOf = () => page.evaluate(() => new Promise((res) => { const r = indexedDB.open("sounote", 1); r.onsuccess = () => { const ks = r.result.transaction("files").objectStore("files").getAllKeys(); ks.onsuccess = () => { const k = ks.result.find((x) => String(x).startsWith("ink:")); if (!k) return res(null); const q = r.result.transaction("files").objectStore("files").get(k); q.onsuccess = () => res(q.result); }; }; }));
+  let box = await page.locator(".page").first().boundingBox();
+  const K = () => box.width / 595;
+  const toast = () => page.textContent("#toast");
+
+  // PDF bağlantıları görünüyor
+  check("PDF bağlantıları işaretleniyor", (await page.locator(".page").first().locator(".plink").count()) === 2);
+  // akıllı fosforlu: dalgalı çizgi metin satırına düz bant olarak oturur
+  await page.click('[data-tool="hl"]');
+  check("akıllı fosforlu seçeneği var", await page.locator("#smarthl").isChecked());
+  box = await page.locator(".page").first().boundingBox();
+  await page.mouse.move(box.x + 60 * K(), box.y + 58 * K()); await page.mouse.down();
+  for (let i = 1; i <= 14; i++) await page.mouse.move(box.x + (60 + i * 10) * K(), box.y + (58 + (i % 2 ? 3 : -3)) * K());
+  await page.mouse.up(); await page.waitForTimeout(900);
+  let ink = await inkOf();
+  const hl = (ink?.pages?.[0] ?? []).filter((s) => s.t === "hl");
+  check("akıllı fosforlu metin satırına oturuyor", hl.length === 1 && hl[0].sq === true && hl[0].pts[1] === hl[0].pts[4] && hl[0].w > 12, hl[0] ? `y ${hl[0].pts[1].toFixed(1)} · kalınlık ${hl[0].w.toFixed(1)}` : "yok");
+  // boş alanda normal fosforlu kalır
+  await page.mouse.move(box.x + 300 * K(), box.y + 330 * K()); await page.mouse.down(); await page.mouse.move(box.x + 400 * K(), box.y + 345 * K(), { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(900);
+  ink = await inkOf();
+  check("metin yoksa fosforlu olduğu gibi kalıyor", (ink.pages[0] ?? []).filter((s) => s.t === "hl" && !s.sq).length === 1, JSON.stringify((ink.pages[0] ?? []).map((s) => [s.t, s.sq, s.pts.length])));
+  // bağlantıya dokun: kaydırma modunda
+  await page.click('[data-tool="hand"]');
+  await page.mouse.click(box.x + 90 * K(), box.y + (842 - 655) * K()); await page.waitForTimeout(500);
+  check("iç bağlantı sayfaya gidiyor", (await toast()).includes("Sayfa 2"), await toast());
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300); box = await page.locator(".page").first().boundingBox();
+  const [pop] = await Promise.all([ctx.waitForEvent("page"), page.mouse.click(box.x + 90 * K(), box.y + (842 - 705) * K())]);
+  await pop.waitForLoadState().catch(() => {});
+  check("web bağlantısı yeni sekmede açılıyor", pop.url().includes("example.com/sounote"), pop.url()); await pop.close();
+  // form doldurma
+  await page.click("#menu"); await page.click('[data-a="form"]'); await page.waitForSelector(".formfields");
+  check("form alanları listeleniyor", (await page.locator(".formfields [data-f]").count()) === 2);
+  await page.fill('.formfields input[data-f="0"]', "Ayşe Yılmaz"); await page.check('.formfields input[data-f="1"]');
+  await page.click('[data-a="save"]'); await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(900);
+  await page.click("#menu"); await page.click('[data-a="form"]'); await page.waitForSelector(".formfields");
+  const val = await page.inputValue('.formfields input[data-f="0"]');
+  check("form değerleri PDF'e yazılıyor", val === "Ayse Yilmaz" && (await page.isChecked('.formfields input[data-f="1"]')), val);
+  await page.click('.modal [data-a="close"]');
+  // sesle eşleşen notlar: kayıt sürerken çizilen çizgiye dokununca kayıt o andan çalar
+  await page.click('[data-tool="pen"]');
+  await page.click("#menu"); await page.click('[data-a="record"]'); await page.waitForTimeout(1500);
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200); box = await page.locator(".page").first().boundingBox();
+  await page.mouse.move(box.x + 100 * K(), box.y + 370 * K()); await page.mouse.down(); await page.mouse.move(box.x + 250 * K(), box.y + 380 * K(), { steps: 8 }); await page.mouse.up();
+  await page.click("#menu"); await page.click('[data-a="record"]'); await page.waitForTimeout(900);
+  ink = await inkOf();
+  const linked = (ink.pages[0] ?? []).find((s) => s.a);
+  check("kayıt sürerken çizilen not sese bağlanıyor", !!linked && linked.ms >= 1000, linked ? `${linked.ms} ms` : "yok");
+  await page.evaluate(([x, y]) => { const el = document.querySelector(".page"); const o = { bubbles: true, pointerId: 31, pointerType: "touch", clientX: x, clientY: y, isPrimary: true }; el.dispatchEvent(new PointerEvent("pointerdown", o)); el.dispatchEvent(new PointerEvent("pointerup", o)); }, [box.x + 175 * K(), box.y + 375 * K()]);
+  await page.waitForTimeout(600);
+  check("sesli nota dokununca kayıt o andan çalıyor", (await toast()).includes("çalıyor"), await toast());
+  await ctx.close();
 }
 
 await browser.close();

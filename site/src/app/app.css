@@ -307,3 +307,6 @@ body.full main > * { max-width: none; }
 .penring button.on { outline: 3px solid var(--accent); } .penring .i { width: 20px; height: 20px; }
 .stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
 .stickers button { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 6px; cursor: pointer; } .stickers img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.plink { position: absolute; pointer-events: none; border-bottom: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 2px; }
+.pages.night .plink { opacity: .5; }
+.formfields .fin { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; }

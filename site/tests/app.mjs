@@ -1055,6 +1055,23 @@ if (process.env.ONLY10) { } else {
   }
 }
 
+// ---------- 17. Drive izin vermeyince elle alma ----------
+{
+  console.log("\n17. Drive engeli: elle alma penceresi");
+  const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+  let hits = 0;
+  await ctx.route(/drive\.usercontent\.google\.com\/download/, (r) => { hits++; r.abort("accessdenied"); });
+  await page.goto(BASE + "#/hafta/12"); await page.waitForSelector("#dlall"); await page.click("#dlall");
+  await page.waitForSelector("#mdfiles", { state: "attached", timeout: 15000 });
+  const rows = await page.$$eval(".modal .list .row .t", (xs) => xs.map((x) => x.textContent));
+  check("engelde ilk istekten sonra durup bağlantıları gösteriyor", hits === 1 && rows.length > 1, `${hits} istek, ${rows.length} dosya`);
+  const f = path.join(OUT, rows[0].replace(/[\/:*?"<>|]/g, "_") + ".pdf"); fs.copyFileSync(path.join(OUT, "araclar.pdf"), f);
+  await page.setInputFiles("#mdfiles", f); await page.waitForTimeout(600);
+  const d = await page.evaluate((t) => JSON.parse(localStorage.getItem("sn:docs") || "[]").find((x) => x.title === t), rows[0]);
+  check("seçilen PDF adıyla eşleşip hafta klasörüne giriyor", !!d && d.folder === "Hafta 12", d ? d.title + " / " + d.folder : "yok");
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

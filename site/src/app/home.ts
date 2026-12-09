@@ -59,38 +59,68 @@ function examResources(e: Exam): Resource[] {
 
 // ---------- Drive'dan toplu indirme (Android downloadWeek) ----------
 export const downloaded = () => store.get<Record<string, string>>("dlMap", {});
-export async function downloadResources(rs: Resource[], folder: string, onProgress?: (done: number, total: number) => void): Promise<{ ok: number; fail: number }> {
+export async function downloadResources(rs: Resource[], folder: string, onProgress?: (done: number, total: number) => void): Promise<{ ok: number; fail: number; missing: Resource[] }> {
   const list = rs.filter((r) => r.kind === "pdf" && r.url && !r.missing && driveId(r.url));
-  let ok = 0, fail = 0;
+  let ok = 0, blocked = false;
+  const missing: Resource[] = [];
   for (const [i, r] of list.entries()) {
     const id = driveId(r.url)!;
     const map = downloaded();
     if (map[id] && docs().some((d) => d.id === map[id] && !d.deleted)) { ok++; onProgress?.(i + 1, list.length); continue; }
+    if (blocked) { missing.push(r); continue; }
     try {
       const res = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download`);
       const b = await res.blob();
       const head = new TextDecoder().decode(new Uint8Array(await b.slice(0, 5).arrayBuffer()));
       if (!res.ok || head !== "%PDF-") throw new Error("PDF değil");
-      const docId = uid();
-      await files.set("pdf:" + docId, new Blob([b], { type: "application/pdf" }));
-      store.set("docs", [...docs(), { id: docId, title: r.title, type: "pdf", folder, created: Date.now(), opened: 0 }]);
-      store.set("dlMap", { ...downloaded(), [id]: docId });
+      await addDownloaded(b, r, folder);
       ok++;
-    } catch { fail++; }
+    } catch (e) {
+      missing.push(r);
+      if (e instanceof TypeError) blocked = true; // Drive tarayıcıdan gelen (CORS) isteği reddetti: kalanları denemeye gerek yok
+    }
     onProgress?.(i + 1, list.length);
   }
-  return { ok, fail };
+  return { ok, fail: missing.length, missing };
 }
-/** "Hepsini indir" düğmesini bağlar; Drive tarayıcıdan indirmeye izin vermezse bağlantıları açmayı önerir. */
+async function addDownloaded(b: Blob, r: Resource, folder: string) {
+  const docId = uid();
+  await files.set("pdf:" + docId, new Blob([b], { type: "application/pdf" }));
+  store.set("docs", [...docs(), { id: docId, title: r.title, type: "pdf", folder, created: Date.now(), opened: 0 }]);
+  const id = driveId(r.url); if (id) store.set("dlMap", { ...downloaded(), [id]: docId });
+}
+const norm = (t: string) => t.toLocaleLowerCase("tr").replace(/\.pdf$/i, "").replace(/\(\d+\)$/, "").replace(/[^a-z0-9ğüşöçı]+/gi, "");
+/** Drive tarayıcıdan indirmeye izin vermeyince: dosyaları Drive'da açma bağlantıları + indirilenleri tek seferde seçip klasöre koyma. */
+export function manualDownloadDialog(missing: Resource[], folder: string, done: () => void) {
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="sheet"><h3>${missing.length} PDF'i Drive'dan al</h3>
+    <p class="s">Drive, tarayıcıdaki sitelerin dosyayı doğrudan indirmesine izin vermiyor. Her birini Drive'da aç → İndir; sonra hepsini aşağıdan tek seferde seç, "${esc(folder)}" klasörüne konur.</p>
+    <div class="scroll"><div class="card list">${missing.map((r) => `<a class="row" href="${esc(r.url!)}" target="_blank" rel="noopener">${icon("pdf", "i ri")}<div class="grow"><div class="t">${esc(r.title)}</div></div>${icon("next", "i chev")}</a>`).join("")}</div></div>
+    <div class="actions"><button class="btn ghost" id="mdclose">Kapat</button><span class="grow"></span><label class="btn">${icon("upload")}İndirdiklerimi seç<input type="file" id="mdfiles" accept="application/pdf" multiple hidden></label></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector("#mdclose")!.addEventListener("click", () => m.remove());
+  m.addEventListener("click", (e) => { if (e.target === m) m.remove(); });
+  m.querySelector<HTMLInputElement>("#mdfiles")!.addEventListener("change", async (e) => {
+    const fs = [...((e.target as HTMLInputElement).files ?? [])];
+    let n = 0;
+    for (const f of fs) {
+      const r = missing.find((x) => norm(x.title) === norm(f.name)) ?? { title: f.name.replace(/\.pdf$/i, ""), kind: "pdf" };
+      await addDownloaded(f, r, folder); n++;
+    }
+    m.remove(); toast(`${n} PDF "${folder}" klasörüne eklendi`); done();
+  });
+}
+/** "Hepsini indir" düğmesini bağlar; Drive izin vermezse elle alma penceresini açar. */
 export function bindDownloadAll(btn: HTMLButtonElement | null, rs: () => Resource[], folder: string) {
   btn?.addEventListener("click", async () => {
     const list = rs();
-    if (!list.length) { toast("İndirilecek PDF yok"); return; }
+    if (!list.some((r) => r.kind === "pdf" && r.url && !r.missing)) { toast("İndirilecek PDF yok"); return; }
     btn.disabled = true;
+    const label = btn.innerHTML;
     const r = await downloadResources(list, folder, (d, t) => { btn.textContent = `İndiriliyor ${d}/${t}`; });
-    btn.disabled = false; btn.textContent = `${r.ok}/${r.ok + r.fail} PDF kütüphanende`;
-    if (r.fail) toast(`${r.fail} dosyayı Drive tarayıcıdan indirtmedi. Satırdaki bağlantıyı açıp "İndir" ile alabilirsin.`, 6000);
-    else toast(`${r.ok} PDF "${folder}" klasöründe`);
+    btn.disabled = false;
+    if (r.fail) { btn.innerHTML = label; manualDownloadDialog(r.missing, folder, () => { btn.textContent = "Kütüphaneye eklendi"; }); }
+    else { btn.textContent = `${r.ok}/${r.ok} PDF kütüphanende`; toast(`${r.ok} PDF "${folder}" klasöründe`); }
   });
 }
 

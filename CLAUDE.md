@@ -291,6 +291,8 @@ katman seçerek paylaş, çevrimdışı ders paketi, PDF sürümü değişince n
   yan yana belge (iframe #/belge/<id>/yan, salt okunur, .sidepane), .sounote (sounote.ts: Android InkStore v6 ikili biçimi okur/yazar,
   zip STORE yazar, DEFLATE okur; aynı PDF SHA-256 → "Gelen: <ad>" katmanına birleştir; tests/android_pkg.py bağımsız Java-biçimi denetimi),
   Yeni gelenler (driveauto.ts; site.yml her push'ta + 3 saatte bir [main'de] scripts/drive-auto.mjs ile docs/app/drive-auto.json üretir).
+  Tarayıcı uyumu (9 Aralık): pdf.js legacy yapı + core-js tamamlayıcıları (src/app/polyfills.ts, işçi src/app/pdf-worker.ts);
+  IndexedDB'ye Blob değil {__blob: ArrayBuffer} yazılır (Safari). Canlı sitede WebKit iPad/iPhone/Safari, Firefox, Android Chromium'da PDF açıldı.
   ÖNEMLİ: site.yml çalışma dalına her push'ta docs/'u main'e kopyalar, yani web uygulaması push'la canlıya çıkar (PR gerekmez).
 
 ## Devam eden iş (sonraki oturum)

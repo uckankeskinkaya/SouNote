@@ -267,6 +267,12 @@ katman seçerek paylaş, çevrimdışı ders paketi, PDF sürümü değişince n
   drawable-nodpi/logo_<tema>.webp (AppLogo, widget), ic_bg_/ic_fg_<tema>.webp (uyarlanabilir simge), ic_launcher_monochrome.webp, site brand + og.jpg, video logo.
   Açılış zemini #012985. Önceki logo denemelerini (S'li kâğıt, baykuş, kalem ucu vb.) kullanıcı beğenmedi.
 
+- SouNote Web (🧪, 9 Aralık; iOS/bilgisayar için, App Store ücretsiz değil): site/app/index.html + site/src/app/main.ts + app.css (vanilla TS,
+  hash yönlendirme: Bugün / Çalış [Haftalar, Dersler, konu] / Takvim [sınav ayrıntısı] / Not ortalaması [localStorage]). docs/app/ altında
+  (https://uckankeskinkaya.github.io/SouNote/app/), PWA: public/app/manifest.webmanifest + sw.js (kabuk önbellekte, katalog ağdan-önce).
+  Katalog GitHub release'ten CORS yüzünden okunamıyor: build'de scripts/copy-catalog.mjs kopyalar; site.yml catalog.json değişince
+  docs/app/catalog.json'u main'e kendisi yazar. Sınav türü (Android + web): önce addan, sonra nottan (examType/typeOf).
+
 ## Devam eden iş (sonraki oturum)
 - Drive düzeni (yapıldı, 23 Ekim): "Ingilizce calismalar" (1f2chdgREDpdIpHoKh4I43oeBRC0tlo8q) altında hafta klasörleri:
   Hafta 01 1_LtxFdJkk_niIhFy6Yb51kEj4imxIf-y · 02 1w5xH2YWfGvsXWFDFMNsw6xyji1EU-Wyh · 03 13B7g3Ggx9iQgfHkNUxvAm2GQznBdv1In ·

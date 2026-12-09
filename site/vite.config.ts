@@ -10,6 +10,7 @@ export default defineConfig({
     target: "es2020",
     assetsInlineLimit: 2048,
     chunkSizeWarningLimit: 700,
+    rollupOptions: { input: { main: "index.html", app: "app/index.html" } },
   },
   server: { host: true },
 });

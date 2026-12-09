@@ -6,7 +6,7 @@
   "description": "SouNote tanıtım ve indirme sitesi (GitHub Pages, docs/ klasörüne derlenir)",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/copy-catalog.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --base /SouNote/",
     "typecheck": "tsc --noEmit",
     "test": "node tests/smoke.mjs"

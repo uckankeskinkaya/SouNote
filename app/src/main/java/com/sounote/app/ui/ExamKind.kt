@@ -44,17 +44,21 @@ enum class ExamType(val label: String, private val light: Long, private val dark
     fun color(): Color = Color(if (LocalSouColors.current.isDark) dark else light)
 }
 
-fun examType(e: Exam): ExamType {
-    val t = (e.title + " " + e.notes).lowercase()
+fun examType(e: Exam): ExamType = typeOf(e.title, e.kind) ?: typeOf(e.notes, e.kind) ?: ExamType.QUIZ
+
+/** Tür önce sınavın adından çıkarılır; ad bir şey söylemiyorsa açıklamaya bakılır ("reading ve writing yok" gibi notlar adı ezmesin). */
+private fun typeOf(text: String, kind: String): ExamType? {
+    val t = text.lowercase()
     fun has(vararg w: String) = w.any { it in t }
     return when {
-        has("kur atlama", "yeterlik", "proficiency", "final") -> ExamType.FINAL
-        e.kind == "presentation" || has("sunum", "presentation") -> ExamType.PRESENTATION
+        has("kur atlama", "yeterlik", "proficiency", "final", "gateway") -> ExamType.FINAL
+        kind == "presentation" || has("sunum", "presentation") -> ExamType.PRESENTATION
         has("speaking", "konuşma", "sözlü", "video") -> ExamType.SPEAKING
         has("writing", "essay", "yazma", "paragraph") -> ExamType.WRITING
         has("listening", "dinleme") -> ExamType.LISTENING
-        e.kind == "task" -> ExamType.TASK
-        else -> ExamType.QUIZ
+        has("quiz", "progress test", "telafi", "sınav") -> ExamType.QUIZ
+        kind == "task" -> ExamType.TASK
+        else -> null
     }
 }
 

@@ -972,6 +972,89 @@ if (process.env.ONLY10) { } else {
   await ctx.close();
 }
 
+// ---------- 16. kalem düğmesi, uygulama kilidi, hatırlatıcı, takvime ekle, klasör bağlama, otomatik yedek ----------
+{
+  console.log("\n16. Cihaz özelliklerinin web karşılıkları");
+  const crypto = await import("node:crypto");
+  const catalog = JSON.parse(fs.readFileSync(path.join(DOCS, "app/catalog.json"), "utf8"));
+  // uygulama kilidi
+  {
+    const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+    const salt = "tuz1", h = crypto.createHash("sha256").update(salt + ":1234").digest("hex");
+    await ctx.addInitScript(([salt, h]) => localStorage.setItem("sn:appLock", JSON.stringify({ s: salt, h })), [salt, h]);
+    await page.goto(BASE + "#/"); await page.waitForSelector(".applock");
+    await page.fill("#lockpin", "0000"); await page.click("#lockok"); await page.waitForTimeout(200);
+    check("kilit yanlış PIN'le açılmıyor", await page.isVisible(".applock"));
+    await page.fill("#lockpin", "1234"); await page.click("#lockok"); await page.waitForTimeout(200);
+    check("kilit doğru PIN'le açılıyor", !(await page.isVisible(".applock")));
+    await ctx.close();
+  }
+  // hatırlatıcı: sınavdan 1 saat önce bildirim
+  {
+    const ex = catalog.exams.find((e) => e.time) ?? catalog.exams[0];
+    const at = new Date(`${ex.date}T${ex.time || "09:00"}:00`); at.setHours(at.getHours() - 1);
+    const pad = (n) => String(n).padStart(2, "0");
+    const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 }, now: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}:00` });
+    await ctx.addInitScript(() => {
+      localStorage.setItem("sn:reminders", "true"); window.__notes = [];
+      window.Notification = class { static permission = "granted"; static requestPermission() { return Promise.resolve("granted"); } constructor(t) { window.__notes.push(t); } };
+    });
+    await page.goto(BASE + "#/"); await page.waitForTimeout(700);
+    const notes = await page.evaluate(() => window.__notes);
+    check("sınav hatırlatıcısı bildirim gösteriyor", notes.length === 1 && notes[0].includes(ex.title) && notes[0].includes("2 saat"), notes.join(" | "));
+    await page.reload(); await page.waitForTimeout(500);
+    check("hatırlatıcı bir kez gösteriliyor", (await page.evaluate(() => window.__notes.length)) === 0);
+    // takvime ekle
+    await page.goto(BASE + "#/sinav/" + ex.id); await page.waitForSelector("#ics");
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#ics")]);
+    const ics = fs.readFileSync(await dl.path(), "utf8");
+    check("takvime ekle: .ics iki alarmlı", ics.includes("BEGIN:VEVENT") && ics.includes("TRIGGER:-P1D") && ics.includes("TRIGGER:-PT2H") && ics.includes(ex.title));
+    await ctx.close();
+  }
+  // klasör bağlama + otomatik yedek (tarayıcının kendi dosya sistemiyle: OPFS)
+  {
+    const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+    await ctx.addInitScript(() => { window.showDirectoryPicker = async () => { const r = await navigator.storage.getDirectory(); return r.getDirectoryHandle(window.__pick || "ders", { create: true }); }; });
+    await page.goto(BASE + "#/ayarlar"); await page.waitForSelector("#link");
+    const pdf = [...fs.readFileSync(path.join(OUT, "araclar.pdf"))];
+    await page.evaluate(async (bytes) => {
+      const r = await navigator.storage.getDirectory(); const d = await r.getDirectoryHandle("ders", { create: true });
+      const g = await d.getDirectoryHandle("Grammar", { create: true });
+      for (const [dir, n] of [[d, "Hafta 1.pdf"], [g, "Relative.pdf"]]) { const f = await dir.getFileHandle(n, { create: true }); const w = await f.createWritable(); await w.write(new Uint8Array(bytes)); await w.close(); }
+    }, pdf);
+    await page.click("#link"); await page.waitForTimeout(800);
+    let ds = await page.evaluate(() => JSON.parse(localStorage.getItem("sn:docs") || "[]"));
+    check("klasör bağla: PDF'ler ve alt klasör geliyor", ds.length === 2 && ds.some((d) => d.title === "Relative" && d.folder === "Grammar"), ds.map((d) => d.title + "/" + (d.folder ?? "")).join(","));
+    await page.evaluate(async (bytes) => { const r = await navigator.storage.getDirectory(); const d = await r.getDirectoryHandle("ders"); const f = await d.getFileHandle("Yeni.pdf", { create: true }); const w = await f.createWritable(); await w.write(new Uint8Array(bytes)); await w.close(); }, pdf);
+    await page.goto(BASE + "#/kutuphane"); await page.waitForTimeout(1000);
+    ds = await page.evaluate(() => JSON.parse(localStorage.getItem("sn:docs") || "[]"));
+    check("bağlı klasördeki yeni PDF kendiliğinden geliyor", ds.length === 3 && ds.some((d) => d.title === "Yeni"));
+    await page.goto(BASE + "#/ayarlar"); await page.waitForSelector("#abk");
+    await page.evaluate(() => { window.__pick = "yedek"; });
+    await page.click("#abk"); await page.waitForTimeout(1500);
+    const bk = await page.evaluate(async () => { const r = await navigator.storage.getDirectory(); const d = await r.getDirectoryHandle("yedek"); const out = []; for await (const h of d.values()) { const t = await (await h.getFile()).text(); out.push([h.name, JSON.parse(t).app, Object.keys(JSON.parse(t).files).length]); } return out; });
+    check("otomatik yedek klasöre yazılıyor", bk.length === 1 && bk[0][0] === "SouNote-web-otomatik-yedek-1.json" && bk[0][1] === "SouNote Web" && bk[0][2] >= 3, JSON.stringify(bk));
+    await ctx.close();
+  }
+  // kalemin yan düğmesi basılıyken siler
+  {
+    const { ctx, page } = await newPage({ viewport: { width: 1180, height: 820 } });
+    await page.goto(BASE + "#/kutuphane"); await page.waitForSelector("#nb");
+    await page.click("#nb"); await page.fill("#nbname", "Düğme"); await page.click("#nbok"); await page.waitForSelector(".page canvas.ink"); await page.waitForTimeout(500);
+    const send = (type, x, y, buttons) => page.evaluate(([type, x, y, buttons]) => { const el = document.querySelector(".page"); const ev = new PointerEvent(type, { pointerId: 9, pointerType: "pen", clientX: x, clientY: y, pressure: 0.5, buttons, bubbles: true, cancelable: true }); el.dispatchEvent(ev); if (type !== "pointerdown") window.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: "pen", clientX: x, clientY: y, buttons, bubbles: true })); }, [type, x, y, buttons]);
+    const box = await page.locator(".page").boundingBox();
+    const X = box.x + 120, Y = box.y + 150;
+    await send("pointerdown", X, Y, 1); for (let i = 1; i <= 8; i++) await send("pointermove", X + i * 12, Y, 1); await send("pointerup", X + 96, Y, 0); await page.waitForTimeout(400);
+    const count = () => page.evaluate(() => new Promise((res) => { const r = indexedDB.open("sounote", 1); r.onsuccess = () => { const ks = r.result.transaction("files").objectStore("files").getAllKeys(); ks.onsuccess = () => { const k = ks.result.find((x) => String(x).startsWith("ink:")); if (!k) return res(0); const q = r.result.transaction("files").objectStore("files").get(k); q.onsuccess = () => res(q.result?.pages?.[0]?.length ?? 0); }; }; }));
+    const a = await count();
+    await send("pointerdown", X + 40, Y - 10, 3); for (let i = 1; i <= 6; i++) await send("pointermove", X + 40, Y - 10 + i * 4, 3); await send("pointerup", X + 40, Y + 14, 0); await page.waitForTimeout(600);
+    const b = await count();
+    check("kalem yan düğmesiyle silgi", a === 1 && b === 0, `${a} → ${b}`);
+    check("düğme bırakınca kalem aracına dönüyor", await page.evaluate(() => document.querySelector('[data-tool="pen"]').classList.contains("on")));
+    await ctx.close();
+  }
+}
+
 await browser.close();
 server.close();
 const bad = results.filter((r) => !r.ok).length + (errors.length ? 1 : 0);

@@ -22,7 +22,10 @@ ve site/tests/app.mjs'e testi konur. Dala push = web canlıya çıkar (site.yml 
 | Defter kapakları, klasör rengi, sınav tamamlandı, ayarlarda arama | library.ts, study.ts, main.ts | 15 |
 | Yazılı notta çizim alanı, PDF'e aktar, Deftere çevir | library.ts | 15 |
 
-Web'de olmayanlar (cihaza bağlı): widget, alarm/hatırlatıcı, ML Kit el yazısı, kalem yan düğmesi, uygulama kilidi, otomatik yedek klasörü, Drive klasörü bağlama.
+| Kalem yan düğmesi (basılıyken silgi), uygulama kilidi (PIN; açılışta + 60 sn arka plan), sınav hatırlatıcıları (bildirim 1 gün önce 19:00 / 2 saat önce, site açıkken) + Takvime ekle (.ics, iki alarm), klasör bağla (alt klasör = klasör, yeni PDF kendiliğinden), otomatik yedek (klasöre günde bir, 2 dönüşümlü) | device.ts | 16 |
+| Widget yerine: ana ekran kısayolları (Kütüphane, Kartlar, Asistan, Takvim, Bu hafta) | manifest.webmanifest | – |
+
+Web'de karşılığı olmayan tek şey: el yazısını yazıya çevirme (Android ML Kit; tarayıcıda çevrimdışı tanıyıcı yok). Klasör bağlama ve otomatik yedek File System Access isteyen tarayıcılarda (Chrome/Edge bilgisayar); iPhone/Android tarayıcıda "Klasörden PDF al" ve "Yedeği indir" var.
 
 Doğrulama notları: Drive toplu indirme ve Listening sesi drive.usercontent.google.com'dan gelir (CI'da gerçek istekle CORS izni ve %PDF doğrulandı).
 Asistan: Evren sunucusu siteden gelen isteklere CORS izni vermiyor (CI'da doğrulandı); sitede Evren'le çalışmaz, başka OpenAI uyumlu servis girilebilir. Android'de çalışır.

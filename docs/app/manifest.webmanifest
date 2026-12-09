@@ -42,6 +42,14 @@
     {
       "name": "Pomodoro",
       "url": "./#/pomodoro"
+    },
+    {
+      "name": "Takvim",
+      "url": "./#/takvim"
+    },
+    {
+      "name": "Bu hafta",
+      "url": "./#/calis"
     }
   ]
 }

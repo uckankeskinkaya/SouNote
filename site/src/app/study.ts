@@ -133,12 +133,17 @@ export function examView(id: string): View {
     html: `${header(e.title, `${fmtDate(d)} ${d.getFullYear()}${e.time ? " · " + e.time : ""}${e.slot ? " · " + e.slot : ""}`, "#/takvim")}
   <div class="card hero" style="--c:${t.color}"><span class="badge big" style="--c:${t.color}">${icon(t.icon)}</span><div><div class="t">${t.label}</div><div class="cd">${daysLeft(e)}</div></div></div>
   ${e.notes ? `<p class="body">${esc(e.notes)}</p>` : ""}
+  <div class="actions"><button class="btn ghost" id="ics">${icon("cal")}Takvime ekle (1 gün + 2 saat önce alarm)</button></div>
   <label class="card row donechk"><input type="checkbox" id="exprio" ${store.get<string[]>("examPriority", []).includes(id) ? "checked" : ""}><div class="grow"><div class="t">Önemli</div><div class="s">Takvim ve Bugün'de işaretli görünür</div></div></label>
   <label class="card row donechk"><input type="checkbox" id="exdone" ${store.get<string[]>("examDone", []).includes(id) ? "checked" : ""}><div class="grow"><div class="t">Tamamlandı</div><div class="s">İşaretlenen sınav ve ödevler Yaklaşanlar'dan çıkar</div></div></label>
   ${topics.length ? `<div class="actions"><a class="btn" href="#/deneme?sinav=${id}">${icon("quiz")}Bu sınavın denemesi</a><button class="btn ghost" id="mkplan">${icon("cal")}Çalışma planı yap</button></div>` : ""}
   ${plan.length ? `<section><div class="sh"><h2>Çalışma planın</h2><button class="link" id="delplan">Sil</button></div><div class="card list">${plan.map((p, i) => `<label class="row"><input type="checkbox" data-i="${i}" ${p.done ? "checked" : ""}><div class="grow"><div class="t">${esc(p.task)}</div><div class="s">${esc(p.date)}</div></div></label>`).join("")}</div></section>` : ""}
   ${topics.length ? `<section><div class="sh"><h2>Konular</h2></div><div class="card list">${topics.map(({ course, topic }) => `<a class="row" href="#/konu/${topic.id}"><i class="dot" style="background:${course.color}"></i><div class="grow"><div class="t">${esc(topic.name)}</div><div class="s">${esc(course.name)} · ${topic.resources.length} kaynak</div></div>${icon("next", "i chev")}</a>`).join("")}</div></section>` : ""}`,
     mount(root) {
+      root.querySelector("#ics")!.addEventListener("click", async () => {
+        const { examIcs } = await import("./device");
+        const a = document.createElement("a"); a.href = URL.createObjectURL(examIcs(e)); a.download = `${e.title}.ics`; a.click();
+      });
       root.querySelector<HTMLInputElement>("#exprio")!.addEventListener("change", (ev) => {
         const s = new Set(store.get<string[]>("examPriority", [])); (ev.target as HTMLInputElement).checked ? s.add(id) : s.delete(id); store.set("examPriority", [...s]);
       });

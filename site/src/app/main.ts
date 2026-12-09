@@ -1,6 +1,7 @@
 // SouNote Web: Android uygulamasının web sürümü. iPhone/iPad'de "Ana ekrana ekle" ile uygulama gibi açılır, çevrimdışı da çalışır (sw.js).
 import "./app.css";
 import { homeSettingsHtml, homeView, mountHomeSettings } from "./home";
+import { autoBackup, buildBackup, checkReminders, deviceSettingsHtml, initLock, mountDeviceSettings } from "./device";
 import { assistantView, mountSetup, setupCard } from "./assistant";
 import { cardsView, studyView } from "./cards";
 import { ACCENTS, applyTheme, esc, header, icon, setCatalog, store, toast, files } from "./core";
@@ -86,6 +87,7 @@ function settingsView(jump = ""): View {
   </div></section>
   <section><div class="sh"><h2>Asistan</h2></div>${setupCard()}</section>
   ${homeSettingsHtml()}
+  ${deviceSettingsHtml()}
   <section><div class="sh"><h2>Yedekleme</h2></div><div class="card list">
     <button class="row btnrow" id="export">${icon("download", "i ri")}<div class="grow"><div class="t">Yedeği indir</div><div class="s">Kartlar, notlar, defterler, PDF'ler ve ayarlar tek dosyada</div></div></button>
     <label class="row btnrow">${icon("upload", "i ri")}<div class="grow"><div class="t">Yedekten geri yükle</div><div class="s">Bu cihazdaki verilerin üstüne yazar</div></div><input type="file" id="import" accept=".json,application/json" hidden></label>
@@ -98,6 +100,7 @@ function settingsView(jump = ""): View {
     mount(root) {
       mountSetup(root);
       mountHomeSettings(root, () => dispatchEvent(new HashChangeEvent("hashchange")));
+      mountDeviceSettings(root, () => dispatchEvent(new HashChangeEvent("hashchange")));
       if (jump) setTimeout(() => root.querySelector("#" + jump)?.scrollIntoView({ block: "start" }), 50);
       root.querySelector<HTMLInputElement>("#sq")!.addEventListener("input", (e) => {
         const q = (e.target as HTMLInputElement).value.trim().toLocaleLowerCase("tr");
@@ -111,14 +114,8 @@ function settingsView(jump = ""): View {
       root.querySelectorAll<HTMLElement>("[data-acc]").forEach((b) => b.addEventListener("click", () => { store.set("accent", b.dataset.acc); applyTheme(); dispatchEvent(new HashChangeEvent("hashchange")); }));
       root.querySelector<HTMLInputElement>("#name")!.addEventListener("change", (e) => store.set("userName", (e.target as HTMLInputElement).value.trim()));
       root.querySelector("#export")!.addEventListener("click", async () => {
-        const data: Record<string, unknown> = { app: "SouNote Web", version: 1, at: new Date().toISOString(), local: {}, files: {} };
-        for (const k of store.keys()) if (k !== "assistant") (data.local as Record<string, unknown>)[k] = store.get(k, null);
-        for (const k of await files.keys()) {
-          const v = await files.get(k);
-          (data.files as Record<string, unknown>)[k] = v instanceof Blob ? { blob: await blobToB64(v), type: v.type } : v;
-        }
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+        a.href = URL.createObjectURL(await buildBackup());
         a.download = `SouNote-web-yedek-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         toast("Yedek indirildi");
@@ -145,11 +142,6 @@ function settingsView(jump = ""): View {
     },
   };
 }
-async function blobToB64(b: Blob): Promise<string> {
-  const buf = new Uint8Array(await b.arrayBuffer());
-  let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return btoa(s);
-}
 function b64ToBlob(b64: string, type: string): Blob {
   const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return new Blob([u], { type });
@@ -171,6 +163,9 @@ async function boot() {
   }
   window.addEventListener("hashchange", render);
   render();
+  initLock();
+  checkReminders(); setInterval(checkReminders, 60_000);
+  setTimeout(() => autoBackup().catch(() => undefined), 3000);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => undefined);
 }
 boot();

@@ -126,7 +126,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
     const s = doc.landscape ? { w: A4.h, h: A4.w } : A4;
     sizes = doc.canvas ? [{ w: CANVAS, h: CANVAS }] : Array.from({ length: doc.pages ?? 1 }, () => ({ ...s }));
   }
-  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType, snap: true, penRing: true, smartHl: true, recent: [] as string[], favs: [] as Fav[], mem: {} as Record<string, { color: string; width: number }>, textBold: false, textBg: "", smooth: false, reading: false });
+  const prefs = store.get("pen", { tool: "pen" as Tool, color: COLORS[0], hl: HL_COLORS[0], tape: TAPE_COLORS[0], width: 1.6, finger: false, shape: "rect" as ShapeKind, stamp: STAMPS[0], night: false, spread: false, penType: "fountain" as PenType, snap: true, penRing: true, smartHl: true, recent: [] as string[], favs: [] as Fav[], mem: {} as Record<string, { color: string; width: number }>, textBold: false, textBg: "", smooth: false, reading: false, stylusBtn: true });
   prefs.favs ??= []; prefs.mem ??= {};
   prefs.tape ??= TAPE_COLORS[0]; prefs.recent ??= []; prefs.penRing ??= true; prefs.penType ??= "fountain"; prefs.spread ??= false; prefs.shape ??= "rect"; prefs.stamp ??= STAMPS[0];
   if (!TOOLS.some(([t]) => t === prefs.tool)) prefs.tool = "pen";
@@ -154,6 +154,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
       const pageEls = () => [...pagesEl.querySelectorAll<HTMLElement>(".page")];
       let zoom = 1;
       let tool: Tool = side ? "hand" : prefs.tool;
+      let tmpTool: Tool | null = null;
       if (side) document.documentElement.classList.add("sideview");
       let sel: Sel | null = null;
       const undo: { p: number; before: string }[] = [], redo: { p: number; before: string }[] = [];
@@ -647,6 +648,8 @@ export async function viewerView(id: string, side = false): Promise<View> {
             return;
           }
           e.preventDefault(); capture(el, e);
+          // kalemin yan düğmesi (buttons 2) ya da silgi ucu (32): basılıyken silgi (Android stylusClick)
+          if (e.pointerType === "pen" && (e.buttons & 34) && tool !== "eraser" && prefs.stylusBtn !== false) { tmpTool = tool; tool = "eraser"; }
           const [x, y] = toPt(el, e, page);
           if (tool === "text") { addText(page, x, y); return; }
           if (tool === "stamp") { record(page); (ink.texts[page] ??= []).push({ x: x - 12, y: y - 14, s: 26, c: prefs.color, text: prefs.stamp, stamp: true }); drawInk(page); save(); return; }
@@ -734,6 +737,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
           if (tool !== "eraser") drawInk(page, cur.st);
         });
         const end = (e: PointerEvent) => {
+          if (tmpTool) { const t0 = tmpTool; tmpTool = null; setTimeout(() => { tool = t0; }, 0); }
           clearTimeout(holdT); clearTimeout(ringT); ringStart = null;
           if (guideTouch.delete(e.pointerId)) return;
           const pt = pointers.get(e.pointerId);
@@ -1183,6 +1187,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
           ${sizes.length > 1 ? row("spread", "book", prefs.spread ? "Tek sayfa görünümü" : "Çift sayfa görünümü", "Geniş ekranda iki sayfa yan yana") : ""}
           ${row("ruler", "shape", guide.kind === "ruler" ? "Cetveli kaldır" : "Cetvel", "Kalemi kenarına yaslayınca düz çizer; parmakla taşı, iki parmakla döndür")}
           ${row("protractor", "shape", guide.kind === "protractor" ? "Açıölçeri kaldır" : "Açıölçer", "Yay ve taban boyunca çizer, açıyı gösterir")}
+          ${row("stybtn", "eraser", prefs.stylusBtn !== false ? "Kalem düğmesi: silgi (kapat)" : "Kalem düğmesi: kapalı (aç)", "Kalemin yan düğmesine ya da silgi ucuna basılıyken siler")}
           ${row("ring", "pen", prefs.penRing !== false ? "Kalem halkasını kapat" : "Kalem halkasını aç", "Kalemle kıpırdatmadan basılı tutunca araç ve renk halkası")}
           ${row("history", "undo", "Not geçmişi", `Sayfa ${cp + 1}'in önceki hâlleri`)}
           ${row("snap", "shape", prefs.snap !== false ? "Şekil düzeltmeyi kapat" : "Şekil düzeltmeyi aç", "Kalemle çizip bekletince çizgi, daire, dikdörtgen ya da üçgene döner")}
@@ -1239,6 +1244,7 @@ export async function viewerView(id: string, side = false): Promise<View> {
           }
           if (a === "split") { if (document.querySelector(".sidepane")) closeSide(); else sideDialog(); }
           if (a === "ruler" || a === "protractor") { guide.kind = guide.kind === a ? null : a; guide.cx = innerWidth / 2; guide.cy = innerHeight / 2 + (a === "protractor" ? 60 : 0); guide.a = 0; paintGuide(); }
+          if (a === "stybtn") { prefs.stylusBtn = prefs.stylusBtn === false; savePrefs(); toast(prefs.stylusBtn ? "Kalem düğmesi silgi" : "Kalem düğmesi kapalı"); }
           if (a === "ring") { prefs.penRing = prefs.penRing === false; savePrefs(); toast(prefs.penRing ? "Kalem halkası açık" : "Kalem halkası kapalı"); }
           if (a === "snap") { prefs.snap = prefs.snap === false; savePrefs(); toast(prefs.snap ? "Şekil düzeltme açık" : "Şekil düzeltme kapalı"); }
           if (a === "history") {

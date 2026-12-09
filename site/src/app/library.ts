@@ -70,6 +70,7 @@ export function libraryView(): View {
   ${trash.length ? `<section><div class="sh"><h2>Çöp kutusu</h2><span class="s">30 gün sonra silinir</span></div><div class="card list">${trash.map((d) => `<div class="row"><div class="grow"><div class="t">${esc(d.title)}</div><div class="s">${Math.max(0, 30 - Math.floor((Date.now() - d.deleted!) / DAY))} gün kaldı</div></div><button class="chip" data-restore="${d.id}">Geri al</button><button class="iconbtn sm" data-purge="${d.id}" aria-label="Kalıcı sil">${icon("trash")}</button></div>`).join("")}</div></section>` : ""}`,
     mount(root) {
       const rerender = () => dispatchEvent(new HashChangeEvent("hashchange"));
+      import("./device").then((d) => d.rescanLinked()).then((n) => { if (n) { toast(`Bağlı klasörden ${n} yeni PDF`); rerender(); } }).catch(() => undefined);
       root.querySelector<HTMLInputElement>("#pdf")!.addEventListener("change", async (e) => {
         const fs = [...((e.target as HTMLInputElement).files ?? [])];
         let pdfs = 0;

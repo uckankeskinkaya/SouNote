@@ -284,7 +284,7 @@ katman seçerek paylaş, çevrimdışı ders paketi, PDF sürümü değişince n
   Doğrulandı (9 Aralık, CI'da canlı sitede Chromium): Drive tarayıcı isteklerini (Sec-Fetch-Mode cors/no-cors) 403 ile reddeder (curl'de çalışır).
   Web: toplu indirme → elle alma penceresi (home.ts manualDownloadDialog), Listening → Drive /preview iframe + yerel dosya (files lsn:<id>).
   Evren github.io'ya Access-Control-Allow-Origin VERMİYOR: asistan sitede Evren'le çalışmaz (ai.ts açık hata mesajı); Android'de çalışır.
-  Web'de el yazısı: inputtools.google.com handwriting (CORS *, çizgi [[x],[y],[t]]; library.ts). Web'de yok (cihaza bağlı): widget, kalem düğmesi, uygulama kilidi, otomatik yedek klasörü, Drive klasör bağlama.
+  Web'de el yazısı: inputtools.google.com handwriting (CORS *, çizgi [[x],[y],[t]]; library.ts). Web'de yok: widget (yerine manifest kısayolları). Aracı sunucu (Supabase) kullanıcı istemedi (9 Aralık): asistan sitede çalışmaz, Drive dosyaları elle alınır.
   Sonradan taşınanlar (9 Aralık): çıkartmalar (public/app/stickers), cetvel/açıölçer (.guide, guideSnap), kalem halkası (450 ms), akıllı fosforlu
   (pdf.js metin kutuları, Stroke.sq), PDF bağlantıları (getAnnotations, .plink; parmakla/kaydırma modunda dokun), PDF formu (pdf-lib; ş/ğ/ı → s/g/i),
   sesle eşleşen notlar (Stroke.a/ms), sonsuz tuval (Doc.canvas, 4800 pt; sadece görünen bölge çizilir: fitRegion, prefs canvasView),

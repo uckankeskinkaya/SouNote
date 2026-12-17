@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08",
+ "updated": "2026-12-17",
  "termStart": "2026-09-21",
  "note": "SouNote ortak ders kataloğu (Ankara Üniversitesi YDYO 2026-2027 Güz, L4). Uygulama bu dosyayı Drive'daki SouNote-katalog.json dosyasından okur; değişiklik herkesin uygulamasında görünür.",
  "courses": [
@@ -727,6 +727,25 @@
      ]
     },
     {
+     "id": "avoiding-repetition",
+     "name": "Avoiding Repetition (so, neither, do so, one/ones)",
+     "resources": [
+      {
+       "title": "PPT (Avoiding Repetition)",
+       "url": "https://drive.google.com/file/d/1mMD6ndoh1a0yjvP84T7z7xxsy_kZm9UR/view",
+       "kind": "pptx"
+      },
+      {
+       "title": "PPT (Avoiding Repetition) (PDF)",
+       "url": "https://drive.google.com/file/d/1lKuCqo1DvorZl_rf8rrVGl5SugaFUUIu/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 1,
+       "order": 5
+      }
+     ]
+    },
+    {
      "id": "preferences",
      "name": "Expressing Preferences (prefer, would rather)",
      "resources": [
@@ -991,7 +1010,7 @@
     },
     {
      "id": "vocab-u7",
-     "name": "Unit 7 (7A–7B)",
+     "name": "Unit 7 (7A–7D) ve Units 1–7 tekrar",
      "resources": [
       {
        "title": "HANDOUT (Vocabulary B1+ U7A)",
@@ -1008,6 +1027,22 @@
        "week": 12,
        "day": 3,
        "order": 11
+      },
+      {
+       "title": "HANDOUT (Vocabulary B1+ U7C & D)",
+       "url": "https://drive.google.com/file/d/1WiXI2BCYxvHev4424Uoh-gh1rSX9OJNH/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 1,
+       "order": 4
+      },
+      {
+       "title": "HANDOUT (Vocabulary Review Units 1-7)",
+       "url": "https://drive.google.com/file/d/1IgN4ZQ4uiZVsqUnJdkWX72XLp6ljxiS0/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 4,
+       "order": 22
       }
      ]
     },
@@ -1559,6 +1594,22 @@
        "week": 12,
        "day": 4,
        "order": 14
+      },
+      {
+       "title": "Self Study Handout Listening Track 1 (Hafta 13)",
+       "url": "https://drive.google.com/file/d/1tvQ3tV6D7QKLvMAEFwC2miH-wN_vVHUx/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 0,
+       "order": 30
+      },
+      {
+       "title": "Self Study Handout Listening Track 2 (Hafta 13)",
+       "url": "https://drive.google.com/file/d/1OO2ONSqqsv12ssHfb7_1d8sAchKqFP8l/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 0,
+       "order": 31
       }
      ]
     }
@@ -2041,6 +2092,33 @@
      ]
     },
     {
+     "id": "gateway-speaking",
+     "name": "Gateway Speaking Exam",
+     "resources": [
+      {
+       "title": "PPT (Gateway Speaking Exam Procedure & Practice I)",
+       "url": "https://drive.google.com/file/d/1K-o6bVMvmhvZ_pEBeqca0wyNrpYuTtet/view",
+       "kind": "pptx"
+      },
+      {
+       "title": "PPT (Gateway Speaking Exam Procedure & Practice I) (PDF)",
+       "url": "https://drive.google.com/file/d/1o6woYlNatjI2bXlihM5NdUVS7blCMEri/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 3,
+       "order": 15
+      },
+      {
+       "title": "Speaking Exam Rating Scale (Intermediate)",
+       "url": "https://drive.google.com/file/d/1cGtEEbOD0V37uHM_dWpraB1ID3N5ThX3/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 3,
+       "order": 16
+      }
+     ]
+    },
+    {
      "id": "presentation",
      "name": "Sunum (Presentation Skills I–IV) ve grup projesi",
      "resources": [
@@ -2498,6 +2576,44 @@
      ]
     },
     {
+     "id": "unit-screen",
+     "name": "Beyond the Screen / Social Media (Unit 7)",
+     "resources": [
+      {
+       "title": "INTEGRATED HANDOUT (Social Media and Mental Health)",
+       "url": "https://drive.google.com/file/d/11yXlamLbhyb_47YpHltlYAURfGM0eJbH/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 1,
+       "order": 2
+      },
+      {
+       "title": "Social Media and Mental Health (video)",
+       "url": "https://drive.google.com/file/d/1t19SD7_P9Dr3iLJJRScZaKNrOWNL3-LZ/view",
+       "kind": "video",
+       "week": 13,
+       "day": 1,
+       "order": 3
+      },
+      {
+       "title": "INTEGRATED HANDOUT (Modern Digital Craze)",
+       "url": "https://drive.google.com/file/d/1mVwMIgMY5OufAdKDEIgqgIyPEjs6HMek/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 3,
+       "order": 13
+      },
+      {
+       "title": "Beyond the Screen - Modern Digital Craze (video)",
+       "url": "https://drive.google.com/file/d/1pZwZP9VEA_q6Phdofzir-9-J7gEMHl4F/view",
+       "kind": "video",
+       "week": 13,
+       "day": 3,
+       "order": 14
+      }
+     ]
+    },
+    {
      "id": "unit-proverbs",
      "name": "Proverbs (atasözleri)",
      "resources": [
@@ -2557,6 +2673,60 @@
    "emoji": "🎯",
    "color": "#C62828",
    "topics": [
+    {
+     "id": "mock-exams",
+     "name": "Deneme sınavları (Proficiency Mock Exam)",
+     "resources": [
+      {
+       "title": "Proficiency Mock Exam II (PME 2)",
+       "url": "https://drive.google.com/file/d/1mhJ8vmxStOi7FJqAkcF3TFyQjwxC1iXB/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 2,
+       "order": 6
+      },
+      {
+       "title": "Writing Mock Exam II (PME 2 Writing)",
+       "url": "https://drive.google.com/file/d/1IX-JwRzVXur9LHXODn2W2P4cHbrOJU0K/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 2,
+       "order": 11
+      },
+      {
+       "title": "PME 2 Listening Track 1",
+       "url": "https://drive.google.com/file/d/1JhH2uEjydmz0yj0w9dQESkZDhu-PFlCs/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 2,
+       "order": 7
+      },
+      {
+       "title": "PME 2 Listening Track 2",
+       "url": "https://drive.google.com/file/d/1QZrLj0l6GCvfdrXantG4NN9sluV8HJMO/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 2,
+       "order": 8
+      },
+      {
+       "title": "PME 2 Listening Track 3",
+       "url": "https://drive.google.com/file/d/1tMN1LAO0eULtuI7tA7JplSDbvndFkwhA/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 2,
+       "order": 9
+      },
+      {
+       "title": "PME 2 Listening (tam kayıt)",
+       "url": "https://drive.google.com/file/d/1DyVcWeEaelD1vsxOMw_ZnZmo1f1qbBoi/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 2,
+       "order": 10
+      }
+     ]
+    },
     {
      "id": "quiz1-l4",
      "name": "L4 Quiz 1 hazırlık",
@@ -2727,6 +2897,70 @@
        "week": 12,
        "day": 0,
        "order": 22
+      },
+      {
+       "title": "REVISION HANDOUT FOR PROGRESS TEST II",
+       "url": "https://drive.google.com/file/d/1Ai6PBdojgA9VpRfzxb8o2z3zDNHR4Edy/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 4,
+       "order": 17
+      },
+      {
+       "title": "Revision Handout Track 1 (Progress Test II)",
+       "url": "https://drive.google.com/file/d/1V8P2LoRHp9iXZP6DPes7ND8iDASKel0d/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 4,
+       "order": 18
+      },
+      {
+       "title": "Revision Handout Track 2 (Progress Test II)",
+       "url": "https://drive.google.com/file/d/1ZY-bYG7LQRtSTGd_cLM7opAKKuKy3EHo/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 4,
+       "order": 19
+      },
+      {
+       "title": "Revision Handout Track 3 (Progress Test II)",
+       "url": "https://drive.google.com/file/d/163BVm5RKv6ukha4LPc6mrguIR6jJ_13C/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 4,
+       "order": 20
+      },
+      {
+       "title": "Revision Handout Track 4 (Progress Test II)",
+       "url": "https://drive.google.com/file/d/1t17QNU1Tz-88RBDtlz1EwlC1WZBqpWJg/view",
+       "kind": "audio",
+       "week": 13,
+       "day": 4,
+       "order": 21
+      },
+      {
+       "title": "Self Study Handout (Hafta 13)",
+       "url": "https://drive.google.com/file/d/1Ldq8NlMx62xFp5e1BjMkFjsWimJAOK0y/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 0,
+       "order": 28
+      },
+      {
+       "title": "Self Study Handout Answer Key (Hafta 13)",
+       "url": "https://drive.google.com/file/d/1mDeeR_HFJ3nRVzgdOXzug96yxFi7_bZ0/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 0,
+       "order": 29
+      },
+      {
+       "title": "L4 Fall Week 13 (tüm materyaller, tek PDF)",
+       "url": "https://drive.google.com/file/d/1YmX9M4aqUQYi9C-9PCQvp5-CikWBGW3Q/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 0,
+       "order": 26
       }
      ]
     },
@@ -2807,6 +3041,22 @@
        "week": 12,
        "day": 0,
        "order": 21
+      },
+      {
+       "title": "L4 Fall Week 13 Program",
+       "url": "https://drive.google.com/file/d/1Ge9tojyzoDL6kbpnfVENDbXucBEN-HR4/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 0,
+       "order": 24
+      },
+      {
+       "title": "L4 Fall Week 13 Objectives",
+       "url": "https://drive.google.com/file/d/1ZqUG6jqouoXMLNbITDux039zCAAFgsyv/view",
+       "kind": "pdf",
+       "week": 13,
+       "day": 0,
+       "order": 25
       }
      ]
     }
@@ -3032,8 +3282,13 @@
    "slot": "",
    "kind": "exam",
    "place": "",
-   "notes": "Saat duyurulacak",
-   "topics": []
+   "notes": "Saat duyurulacak. Tekrar: Revision Handout for Progress Test II (+ 4 dinleme kaydı) ve Vocabulary Review Units 1-7.",
+   "topics": [
+    "revision",
+    "vocab-u7",
+    "reported-speech",
+    "passives"
+   ]
   },
   {
    "id": "we2-l4",
@@ -3429,6 +3684,41 @@
    "title": "Workbook s. 46-49",
    "kind": "pdf",
    "order": 23
+  },
+  {
+   "week": 13,
+   "day": 1,
+   "title": "Pazartesi ders saatleri: 09.00-10.00, 12.00-12.45, 12.55-13.40, 13.50-14.25",
+   "kind": "link",
+   "order": 0
+  },
+  {
+   "week": 13,
+   "day": 1,
+   "title": "Speakout B1+ Unit 7 7C, 7D ve Review, s. 86-90",
+   "kind": "pdf",
+   "order": 1
+  },
+  {
+   "week": 13,
+   "day": 2,
+   "title": "Geri bildirim dersi",
+   "kind": "link",
+   "order": 12
+  },
+  {
+   "week": 13,
+   "day": 5,
+   "title": "Progress Test II",
+   "kind": "link",
+   "order": 23
+  },
+  {
+   "week": 13,
+   "day": 0,
+   "title": "Workbook s. 50-51",
+   "kind": "pdf",
+   "order": 27
   }
  ]
 }

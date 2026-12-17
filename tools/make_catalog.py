@@ -323,7 +323,36 @@ raw = """1NDnzxRuyb9rNNWfMUkX1ls4UugEHRm3t|PPT (Reading Strategies III- Pronoun 
 1XTnVwQ6Z4FH60MEgtdW0pl2gjU8dg9gd|Self Study Handout Answer Key (Hafta 12)|pdf
 1kRtNP4f-CpR58K1S2pY0794xFTNHU8rV|L4 Fall Week 12 Program|pdf
 1U9yiUHFUlqSoRfsNTfRFAeNsdbDPLcJb|L4 Fall Week 12 Objectives|pdf
-1XJtE9-vq-PSAa1pT0udOW2H3cQM1eQXN|L4 Fall Week 12 (tüm materyaller, tek PDF)|pdf"""
+1XJtE9-vq-PSAa1pT0udOW2H3cQM1eQXN|L4 Fall Week 12 (tüm materyaller, tek PDF)|pdf
+1mMD6ndoh1a0yjvP84T7z7xxsy_kZm9UR|PPT (Avoiding Repetition)|pptx
+1lKuCqo1DvorZl_rf8rrVGl5SugaFUUIu|PPT (Avoiding Repetition) (PDF)|pdf
+1WiXI2BCYxvHev4424Uoh-gh1rSX9OJNH|HANDOUT (Vocabulary B1+ U7C & D)|pdf
+11yXlamLbhyb_47YpHltlYAURfGM0eJbH|INTEGRATED HANDOUT (Social Media and Mental Health)|pdf
+1t19SD7_P9Dr3iLJJRScZaKNrOWNL3-LZ|Social Media and Mental Health (video)|video
+1mhJ8vmxStOi7FJqAkcF3TFyQjwxC1iXB|Proficiency Mock Exam II (PME 2)|pdf
+1IX-JwRzVXur9LHXODn2W2P4cHbrOJU0K|Writing Mock Exam II (PME 2 Writing)|pdf
+1JhH2uEjydmz0yj0w9dQESkZDhu-PFlCs|PME 2 Listening Track 1|audio
+1QZrLj0l6GCvfdrXantG4NN9sluV8HJMO|PME 2 Listening Track 2|audio
+1tMN1LAO0eULtuI7tA7JplSDbvndFkwhA|PME 2 Listening Track 3|audio
+1DyVcWeEaelD1vsxOMw_ZnZmo1f1qbBoi|PME 2 Listening (tam kayıt)|audio
+1mVwMIgMY5OufAdKDEIgqgIyPEjs6HMek|INTEGRATED HANDOUT (Modern Digital Craze)|pdf
+1pZwZP9VEA_q6Phdofzir-9-J7gEMHl4F|Beyond the Screen - Modern Digital Craze (video)|video
+1K-o6bVMvmhvZ_pEBeqca0wyNrpYuTtet|PPT (Gateway Speaking Exam Procedure & Practice I)|pptx
+1o6woYlNatjI2bXlihM5NdUVS7blCMEri|PPT (Gateway Speaking Exam Procedure & Practice I) (PDF)|pdf
+1cGtEEbOD0V37uHM_dWpraB1ID3N5ThX3|Speaking Exam Rating Scale (Intermediate)|pdf
+1Ai6PBdojgA9VpRfzxb8o2z3zDNHR4Edy|REVISION HANDOUT FOR PROGRESS TEST II|pdf
+1V8P2LoRHp9iXZP6DPes7ND8iDASKel0d|Revision Handout Track 1 (Progress Test II)|audio
+1ZY-bYG7LQRtSTGd_cLM7opAKKuKy3EHo|Revision Handout Track 2 (Progress Test II)|audio
+163BVm5RKv6ukha4LPc6mrguIR6jJ_13C|Revision Handout Track 3 (Progress Test II)|audio
+1t17QNU1Tz-88RBDtlz1EwlC1WZBqpWJg|Revision Handout Track 4 (Progress Test II)|audio
+1IgN4ZQ4uiZVsqUnJdkWX72XLp6ljxiS0|HANDOUT (Vocabulary Review Units 1-7)|pdf
+1Ldq8NlMx62xFp5e1BjMkFjsWimJAOK0y|Self Study Handout (Hafta 13)|pdf
+1mDeeR_HFJ3nRVzgdOXzug96yxFi7_bZ0|Self Study Handout Answer Key (Hafta 13)|pdf
+1tvQ3tV6D7QKLvMAEFwC2miH-wN_vVHUx|Self Study Handout Listening Track 1 (Hafta 13)|audio
+1OO2ONSqqsv12ssHfb7_1d8sAchKqFP8l|Self Study Handout Listening Track 2 (Hafta 13)|audio
+1Ge9tojyzoDL6kbpnfVENDbXucBEN-HR4|L4 Fall Week 13 Program|pdf
+1ZqUG6jqouoXMLNbITDux039zCAAFgsyv|L4 Fall Week 13 Objectives|pdf
+1YmX9M4aqUQYi9C-9PCQvp5-CikWBGW3Q|L4 Fall Week 13 (tüm materyaller, tek PDF)|pdf"""
 for line in raw.splitlines():
     i,t,k = line.split("|"); F[t]=(i,k)
 used=set()
@@ -352,6 +381,7 @@ courses = [
    {"id":"used-to","name":"Be / Get Used to","resources":R("PPT (Be, Get Used to)","PPT (Be, Get Used to) (PDF)","HANDOUT (Be, Get Used to)","ACTIVITY HANDOUT (Be, Get Used to)")},
    {"id":"reported-speech","name":"Reported Speech","resources":R("PPT (Reported Speech)","PPT (Reported Speech) (PDF)","HANDOUT 1 (Reported Speech)","HANDOUT 2 (Grammar B1+ U7A)","ACTIVITY HANDOUT (Reported Speech)","Reported Statements (extra exercises)","Reported Questions (extra exercises)")},
    {"id":"passives","name":"Passives","resources":R("PPT (Passives)","PPT (Passives) (PDF)","HANDOUT 1 (Passives)","HANDOUT 2 (Grammar B1+ U7B)","HANDOUT (Rewrite Passives)")},
+   {"id":"avoiding-repetition","name":"Avoiding Repetition (so, neither, do so, one/ones)","resources":R("PPT (Avoiding Repetition)","PPT (Avoiding Repetition) (PDF)")},
    {"id":"preferences","name":"Expressing Preferences (prefer, would rather)","resources":R("PPT (Expressing Preferences)","PPT (Expressing Preferences) (PDF)","ACTIVITY HANDOUT (Expressing Preferences)","WORKSHEET (Prefer, Would Prefer, Would Rather)")},
  ]},
  {"id":"vocabulary","name":"Vocabulary","emoji":"🔤","color":"#8E63CE","topics":[
@@ -361,7 +391,7 @@ courses = [
    {"id":"vocab-u4","name":"Unit 4 (4A–4D)","resources":R("HANDOUT (Vocabulary B1+ U4A)","HANDOUT (Vocabulary B1+ U4B)","HANDOUT (Vocabulary How To B1+ U4C)","HANDOUT (Vocabulary B1+ U4D)")},
    {"id":"vocab-u5","name":"Unit 5 (5A–5C)","resources":R("HANDOUT (Vocabulary B1+ U5A U5B)","HANDOUT (Vocabulary How To B1+ U5C)","HANDOUT (Vocabulary Review Units 1-5)")},
    {"id":"vocab-u6","name":"Unit 6 (6A–6D)","resources":R("HANDOUT (Vocabulary and Grammar B1+ U6A)","HANDOUT (Vocabulary and Grammar B1+ U6B)","HANDOUT (Vocabulary B1+ U6C)","HANDOUT (Vocabulary B1+ U6D)","HANDOUT 1 (Places and Home)","HANDOUT 2 (Places and Home)","ACTIVITY HANDOUT (Places)","HANDOUT (Vocabulary Review Units 1-6)")},
-   {"id":"vocab-u7","name":"Unit 7 (7A–7B)","resources":R("HANDOUT (Vocabulary B1+ U7A)","HANDOUT (Vocabulary B1+ U7B)")},
+   {"id":"vocab-u7","name":"Unit 7 (7A–7D) ve Units 1–7 tekrar","resources":R("HANDOUT (Vocabulary B1+ U7A)","HANDOUT (Vocabulary B1+ U7B)","HANDOUT (Vocabulary B1+ U7C & D)","HANDOUT (Vocabulary Review Units 1-7)")},
    {"id":"vocab-general","name":"Kelime öğrenme","resources":R("HANDOUT (Vocabulary)","PPT (Vocabulary - So What Do You Study)","PPT (Vocabulary - So What Do You Study) (PDF)","Knowing a word","Knowing a word (PDF)")},
  ]},
  {"id":"reading","name":"Reading","emoji":"📖","color":"#3FA36B","topics":[
@@ -370,7 +400,7 @@ courses = [
  ]},
  {"id":"listening","name":"Listening","emoji":"🎧","color":"#3AA6B9","topics":[
    {"id":"listening-strategies","name":"Listening Strategies (I–IV)","resources":R("PPT (Listening Strategies I - Introduction)","PPT (Listening Strategies I - Introduction) (PDF)","PPT (Listening Strategies II)","HANDOUT (Listening Strategies II)","Listening 1 - Sounds for a Tiny Dragon","Listening 2 - Spoilers in the Group Chat","PPT (Listening Strategies III)","PPT (Listening Strategies III) (PDF)","Listening Strategies III - Track 1","Listening Strategies III - Track 2","Listening Strategies III - Track 3","Self Study Handout Listening Track (Hafta 7)","PPT (Listening Strategies IV - Note Taking)","PPT (Listening Strategies IV - Note Taking) (PDF)","HANDOUT (Listening Note Taking)","Listening Note Taking - Track 1 (Third Culture Kids)","Listening Note Taking - Track 2 (Video Games)")},
-   {"id":"listening-lectures","name":"Lecture dinleme ve not alma","resources":R("HANDOUT LISTENING & SPEAKING (Online Advertisement)","Online Advertisement - Listening (Lecture)","LISTENING HANDOUT (Vaccines - Note-taking)","Vaccines - Listening (Lecture)","Self Study Handout Listening Track (Hafta 9)","HANDOUT (Listening - Working Nights)","Self Study Handout Listening Track 1 (Hafta 10)","Self Study Handout Listening Track 2 (Hafta 10)","HANDOUT (Listening) (Hafta 11)","Listening Handout Track 1 (Hafta 11)","Listening Handout Track 2 (Hafta 11)","Listening Handout Track 3 (Hafta 11)","Self Study Handout Listening Track (Hafta 11)","HANDOUT (Listening) (Hafta 12)","Listening Track 1 - Montgomery Bus Boycott (Hafta 12)","Listening Track 2 (Hafta 12)")},
+   {"id":"listening-lectures","name":"Lecture dinleme ve not alma","resources":R("HANDOUT LISTENING & SPEAKING (Online Advertisement)","Online Advertisement - Listening (Lecture)","LISTENING HANDOUT (Vaccines - Note-taking)","Vaccines - Listening (Lecture)","Self Study Handout Listening Track (Hafta 9)","HANDOUT (Listening - Working Nights)","Self Study Handout Listening Track 1 (Hafta 10)","Self Study Handout Listening Track 2 (Hafta 10)","HANDOUT (Listening) (Hafta 11)","Listening Handout Track 1 (Hafta 11)","Listening Handout Track 2 (Hafta 11)","Listening Handout Track 3 (Hafta 11)","Self Study Handout Listening Track (Hafta 11)","HANDOUT (Listening) (Hafta 12)","Listening Track 1 - Montgomery Bus Boycott (Hafta 12)","Listening Track 2 (Hafta 12)","Self Study Handout Listening Track 1 (Hafta 13)","Self Study Handout Listening Track 2 (Hafta 13)")},
  ]},
  {"id":"writing","name":"Writing","emoji":"✍️","color":"#E0893A","topics":[
    {"id":"essay-structure","name":"Opinion Essay: giriş, gelişme, sonuç","resources":R("WRITING HANDOUT (Introductory Paragraph)","WRITING HANDOUT (Body Paragraphs)","WRITING HANDOUT (Concluding Paragraph)","WRITING HANDOUT (Points to Notice)","PPT (Opinion Essay)","PPT (Opinion Essay) (PDF)")},
@@ -381,6 +411,7 @@ courses = [
  {"id":"speaking","name":"Speaking","emoji":"🗣️","color":"#D65B7F","topics":[
    {"id":"speaking-topics","name":"Speaking konuları","resources":R("PPT SPEAKING (Talking about Yourself)","PPT SPEAKING (Talking about Yourself) (PDF)","PPT SPEAKING (Habits)","PPT SPEAKING (Habits) (PDF)","PPT SPEAKING (Pet Hates)","PPT SPEAKING (Pet Hates) (PDF)","PPT SPEAKING (Learning)","PPT SPEAKING (Learning) (PDF)","PPT SPEAKING (Work Life)","PPT SPEAKING (Work Life) (PDF)","PPT SPEAKING (The Mic is Yours)","PPT SPEAKING (The Mic is Yours) (PDF)","PPT SPEAKING (Expressing Preferences)","PPT SPEAKING (Expressing Preferences) (PDF)","ACTIVITY HANDOUT (Role Play Job Interview)","PPT SPEAKING (A Truth A Lie)","PPT SPEAKING (A Truth A Lie) (PDF)","Follow up Questions","PPT SPEAKING (Film Making)","PPT SPEAKING (Film Making) (PDF)","PPT SPEAKING (Consumption Habits)","PPT SPEAKING (Consumption Habits) (PDF)","SPEAKING - Follow-up questions","PPT SPEAKING (Agatha Christie)","PPT SPEAKING (Agatha Christie) (PDF)","PPT LISTENING & SPEAKING (Online Advertisement)","PPT LISTENING & SPEAKING (Online Advertisement) (PDF)","PPT SPEAKING (Places)","PPT SPEAKING (Places) (PDF)","PPT SPEAKING (Environmental Awareness)","PPT SPEAKING (Environmental Awareness) (PDF)","PPT SPEAKING (Communication)","PPT SPEAKING (Communication) (PDF)","Follow Up Questions for Speaking Topics (Communication)","PPT SPEAKING (Challenges)","PPT SPEAKING (Challenges) (PDF)","Follow Up Questions for Speaking Topics (Challenges)","PPT SPEAKING (Revision Units 1-6)","PPT SPEAKING (Revision Units 1-6) (PDF)")},
    {"id":"speaking-tips","name":"Konuşmayı geliştirme","resources":R("TELL ME MORE (Perfect speaking)","PPT (Using AI to Learn English)","PPT (Using AI to Learn English) (PDF)")},
+   {"id":"gateway-speaking","name":"Gateway Speaking Exam","resources":R("PPT (Gateway Speaking Exam Procedure & Practice I)","PPT (Gateway Speaking Exam Procedure & Practice I) (PDF)","Speaking Exam Rating Scale (Intermediate)")},
    {"id":"presentation","name":"Sunum (Presentation Skills I–IV) ve grup projesi","resources":R("PPT (Group Project: Our Class Our Story)","PPT (Group Project: Our Class Our Story) (PDF)","PPT (Presentation Skills I)","PPT (Presentation Skills I) (PDF)","PPT (Presentation Skills II - Organizing Content, Presentation Tools)","PPT (Presentation Skills II - Organizing Content, Presentation Tools) (PDF)","Citing Sources in a Presentation (Instruction)","Citing Sources in a Presentation (Instruction) (PDF)","Citing Sources in a Presentation (Practice)","Citing Sources Listening","PPT (Presentation Skills IV - Final Review)","PPT (Presentation Skills IV - Final Review) (PDF)","Presentation Rating Scale","PPT (Effective Presenters and Listeners)","PPT (Effective Presenters and Listeners) (PDF)")},
  ]},
  {"id":"units","name":"Ünite materyalleri","emoji":"🧭","color":"#5B7FD6","topics":[
@@ -397,13 +428,15 @@ courses = [
    {"id":"unit-dark-tourism","name":"Dark Tourism / Travel (Unit 6A)","resources":R("INTEGRATED HANDOUT (Dark Tourism)")},
    {"id":"unit-home-away","name":"Home & Away / Living Abroad (Unit 6)","resources":R("INTEGRATED HANDOUT (Living Abroad)","Living Abroad - Listening Track")},
    {"id":"unit-cyber","name":"Cyber Security","resources":R("INTEGRATED HANDOUT (Cyber Security)","Cyber Security (video)")},
+   {"id":"unit-screen","name":"Beyond the Screen / Social Media (Unit 7)","resources":R("INTEGRATED HANDOUT (Social Media and Mental Health)","Social Media and Mental Health (video)","INTEGRATED HANDOUT (Modern Digital Craze)","Beyond the Screen - Modern Digital Craze (video)")},
    {"id":"unit-proverbs","name":"Proverbs (atasözleri)","resources":R("ACTIVITY HANDOUT (Proverbs)","Proverbs List")},
    {"id":"unit-video","name":"Video etkinlikleri","resources":R("ACTIVITY HANDOUT (Video)","Video (Activity)","Activity handout video")},
  ]},
  {"id":"exam-prep","name":"Sınav hazırlık","emoji":"🎯","color":"#C62828","topics":[
+   {"id":"mock-exams","name":"Deneme sınavları (Proficiency Mock Exam)","resources":R("Proficiency Mock Exam II (PME 2)","Writing Mock Exam II (PME 2 Writing)","PME 2 Listening Track 1","PME 2 Listening Track 2","PME 2 Listening Track 3","PME 2 Listening (tam kayıt)")},
    {"id":"quiz1-l4","name":"L4 Quiz 1 hazırlık","resources":R("L4 Quiz 1 özet kağıdı","L4 Quiz 1 Grammar çalışma kağıdı","L4 Quiz 1 Grammar çalışma kağıdı (PDF)","L4 Quiz 1 deneme testi")},
-   {"id":"revision","name":"Genel tekrar (B1)","resources":R("REVISION HANDOUT (B1)","Self Study Handout Answer Key","Self Study Handout (Hafta 7)","Self Study Handout Answer Key (Hafta 7)","REVISION HANDOUT FOR PROGRESS TEST","Self Study Handout (Hafta 8)","Self Study Handout Answer Key (Hafta 8)","Self Study Handout Listening Track (Hafta 8)","HANDOUT (Rewrite - Unit 5 Review)","Self Study Handout Answer Key (Hafta 9)","HANDOUT (Revision Test - Use of English)","Self Study - Units 1-6 Vocabulary Revision Test","Self Study Handout (Hafta 11)","Self Study Handout Answer Key (Hafta 11)","Self Study Handout (Hafta 12)","Self Study Handout Answer Key (Hafta 12)","L4 Fall Week 11 (tüm materyaller, tek PDF)","L4 Fall Week 12 (tüm materyaller, tek PDF)")},
-   {"id":"program","name":"Haftalık program ve ders saatleri","resources":R("PPT (Haftalık Ders Programı ve İçeriği)","PPT (Haftalık Ders Programı ve İçeriği) (PDF)","L4 Fall Week 6 Program","L4 Fall Week 9 Program","L4 Fall Week 10 Program","L4 Fall Week 10 Objectives","L4 Fall Week 11 Program","L4 Fall Week 11 Objectives","L4 Fall Week 12 Program","L4 Fall Week 12 Objectives")},
+   {"id":"revision","name":"Genel tekrar (B1)","resources":R("REVISION HANDOUT (B1)","Self Study Handout Answer Key","Self Study Handout (Hafta 7)","Self Study Handout Answer Key (Hafta 7)","REVISION HANDOUT FOR PROGRESS TEST","Self Study Handout (Hafta 8)","Self Study Handout Answer Key (Hafta 8)","Self Study Handout Listening Track (Hafta 8)","HANDOUT (Rewrite - Unit 5 Review)","Self Study Handout Answer Key (Hafta 9)","HANDOUT (Revision Test - Use of English)","Self Study - Units 1-6 Vocabulary Revision Test","Self Study Handout (Hafta 11)","Self Study Handout Answer Key (Hafta 11)","Self Study Handout (Hafta 12)","Self Study Handout Answer Key (Hafta 12)","L4 Fall Week 11 (tüm materyaller, tek PDF)","L4 Fall Week 12 (tüm materyaller, tek PDF)","REVISION HANDOUT FOR PROGRESS TEST II","Revision Handout Track 1 (Progress Test II)","Revision Handout Track 2 (Progress Test II)","Revision Handout Track 3 (Progress Test II)","Revision Handout Track 4 (Progress Test II)","Self Study Handout (Hafta 13)","Self Study Handout Answer Key (Hafta 13)","L4 Fall Week 13 (tüm materyaller, tek PDF)")},
+   {"id":"program","name":"Haftalık program ve ders saatleri","resources":R("PPT (Haftalık Ders Programı ve İçeriği)","PPT (Haftalık Ders Programı ve İçeriği) (PDF)","L4 Fall Week 6 Program","L4 Fall Week 9 Program","L4 Fall Week 10 Program","L4 Fall Week 10 Objectives","L4 Fall Week 11 Program","L4 Fall Week 11 Objectives","L4 Fall Week 12 Program","L4 Fall Week 12 Objectives","L4 Fall Week 13 Program","L4 Fall Week 13 Objectives")},
  ]},
 ]
 # ---- Haftalık program (Harmanlanmış Eğitim, L4 Fall). gün: 1=Pzt … 5=Cuma, 6=bu hafta (günü belli değil), 0=kendi çalışman (self-study) ----
@@ -519,6 +552,18 @@ WEEKS = {
      (5,"HANDOUT (Reading) (Hafta 12 Cuma)"),(5,"!Presentations (Group III)|link"),
      (0,"L4 Fall Week 12 Program"),(0,"L4 Fall Week 12 Objectives"),(0,"L4 Fall Week 12 (tüm materyaller, tek PDF)"),(0,"!Workbook s. 46-49|pdf"),
      (0,"Self Study Handout (Hafta 12)"),(0,"Self Study Handout Answer Key (Hafta 12)"),(0,"Reported Statements (extra exercises)"),(0,"Reported Questions (extra exercises)")],
+ # Hafta 13 (L4 FALL WEEK 13 PROGRAM.pdf, 14-18 Aralık; hocanın klasörü gün gün): Pzt 7C/7D + Social Media (bu Pazartesi ders saatleri değişik),
+ # Salı Proficiency + Writing Mock Exam II + geri bildirim, Çarş. Beyond the Screen + Gateway Speaking, Perş. Progress Test II tekrarı, Cuma Progress Test II.
+ 13: [(1,"!Pazartesi ders saatleri: 09.00-10.00, 12.00-12.45, 12.55-13.40, 13.50-14.25|link"),(1,"!Speakout B1+ Unit 7 7C, 7D ve Review, s. 86-90|pdf"),
+     (1,"INTEGRATED HANDOUT (Social Media and Mental Health)"),(1,"Social Media and Mental Health (video)"),(1,"HANDOUT (Vocabulary B1+ U7C & D)"),(1,"PPT (Avoiding Repetition) (PDF)"),
+     (2,"Proficiency Mock Exam II (PME 2)"),(2,"PME 2 Listening Track 1"),(2,"PME 2 Listening Track 2"),(2,"PME 2 Listening Track 3"),(2,"PME 2 Listening (tam kayıt)"),
+     (2,"Writing Mock Exam II (PME 2 Writing)"),(2,"!Geri bildirim dersi|link"),
+     (3,"INTEGRATED HANDOUT (Modern Digital Craze)"),(3,"Beyond the Screen - Modern Digital Craze (video)"),(3,"PPT (Gateway Speaking Exam Procedure & Practice I) (PDF)"),(3,"Speaking Exam Rating Scale (Intermediate)"),
+     (4,"REVISION HANDOUT FOR PROGRESS TEST II"),(4,"Revision Handout Track 1 (Progress Test II)"),(4,"Revision Handout Track 2 (Progress Test II)"),(4,"Revision Handout Track 3 (Progress Test II)"),
+     (4,"Revision Handout Track 4 (Progress Test II)"),(4,"HANDOUT (Vocabulary Review Units 1-7)"),
+     (5,"!Progress Test II|link"),
+     (0,"L4 Fall Week 13 Program"),(0,"L4 Fall Week 13 Objectives"),(0,"L4 Fall Week 13 (tüm materyaller, tek PDF)"),(0,"!Workbook s. 50-51|pdf"),
+     (0,"Self Study Handout (Hafta 13)"),(0,"Self Study Handout Answer Key (Hafta 13)"),(0,"Self Study Handout Listening Track 1 (Hafta 13)"),(0,"Self Study Handout Listening Track 2 (Hafta 13)")],
 }
 byTitle={}
 for c in courses:
@@ -567,7 +612,7 @@ exams=[
  E("st2","Speaking Task 2 · Role-play (sınıfta)","2026-12-07","09:00",["L1","L2"],"exam","12. hafta (7–11 Aralık)",topics=["speaking-topics"]),
  E("mp3","Mini Presentation · Grup 3","2026-12-07","09:00",["L3"],"presentation","12. hafta (7–11 Aralık)",topics=["presentation"]),
  E("p3","Presentation · Grup 3","2026-12-07","09:00",["L4"],"presentation","12. hafta (7–11 Aralık)",topics=["presentation"]),
- E("pt2","Progress Test 2","2026-12-18","09:00",ALL,"exam",notes="Saat duyurulacak"),
+ E("pt2","Progress Test 2","2026-12-18","09:00",ALL,"exam",notes="Saat duyurulacak. Tekrar: Revision Handout for Progress Test II (+ 4 dinleme kaydı) ve Vocabulary Review Units 1-7.",topics=["revision","vocab-u7","reported-speech","passives"]),
  E("we2-l1","Writing Exam 2 · Narrative Paragraph","2026-12-21","13:40",["L1"],"exam","5. ders",topics=["narrative"]),
  E("we2-l2","Writing Exam 2 · Opinion Paragraph","2026-12-21","13:40",["L2"],"exam","5. ders",topics=["paragraph-to-essay","linkers"]),
  E("we2-l3","Writing Exam 2 · Opinion Paragraph","2026-12-21","13:40",["L3"],"exam","5. ders",topics=["paragraph-to-essay","linkers"]),
@@ -578,7 +623,7 @@ exams=[
 ]
 # Sadece L4: diğer kurların sınavları çıkarılır, kur bilgisi tutulmaz.
 exams=[{k:v for k,v in e.items() if k!="levels"} for e in exams if "L4" in e["levels"]]
-cat={"updated":"2026-12-08","termStart":"2026-09-21","note":"SouNote ortak ders kataloğu (Ankara Üniversitesi YDYO 2026-2027 Güz, L4). Uygulama bu dosyayı Drive'daki SouNote-katalog.json dosyasından okur; değişiklik herkesin uygulamasında görünür.",
+cat={"updated":"2026-12-17","termStart":"2026-09-21","note":"SouNote ortak ders kataloğu (Ankara Üniversitesi YDYO 2026-2027 Güz, L4). Uygulama bu dosyayı Drive'daki SouNote-katalog.json dosyasından okur; değişiklik herkesin uygulamasında görünür.",
      "courses":courses,"exams":exams,"weekItems":weekItems}
 json.dump(cat, open('app/src/main/assets/catalog.json','w'), ensure_ascii=False, indent=1)
 print(len(F), "dosya,", sum(len(t['resources']) for c in courses for t in c['topics']), "kaynak,", len(exams), "sınav/ödev")
